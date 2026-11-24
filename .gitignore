@@ -1,0 +1,10 @@
+__pycache__/
+.venv/
+.env
+*.pdf
+/data/raw/
+/data/processed/
+/results/tokenizer/*
+!/results/tokenizer/.gitkeep
+/results/dryrun_5080/*
+!/results/dryrun_5080/.gitkeep
