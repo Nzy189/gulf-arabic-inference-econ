@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 2 速查表</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<main>
+<h1>Day 2 速查表</h1>
+<p class="meta">随课程更新，目前到第 1 课。更全的笔记在 docs/day2-3_summary.md。</p>
+
+<h2>两种读法</h2>
+<div class="scroll">
+<table class="text">
+<thead><tr><th></th><th>横着比</th><th>竖着比</th></tr></thead>
+<tbody>
+<tr><td>和谁比</td><td>和自己的英语比</td><td>模型之间比</td></tr>
+<tr><td>看什么</td><td>倍数 = 阿语 ÷ 英语</td><td>阿语总数</td></tr>
+<tr><td>回答什么</td><td>换成阿语要多花多少</td><td>只处理阿语，谁切得少</td></tr>
+<tr><td>最低</td><td>ALLaM（0.964）</td><td>Jais（27855）</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>结果</h2>
+<div class="scroll">
+<table>
+<thead><tr><th>模型</th><th>英语</th><th>标准阿语</th><th>倍数</th><th>阿语总数比 Jais</th></tr></thead>
+<tbody>
+<tr><td>ALLaM-7B</td><td>29443</td><td>28370</td><td class="hit">0.964</td><td>多约 2%</td></tr>
+<tr><td>Jais-3-7B</td><td>26573</td><td class="hit">27855</td><td>1.048</td><td>最少</td></tr>
+<tr><td>Ministral-3-8B</td><td>27827</td><td>34554</td><td>1.242</td><td>多约 24%</td></tr>
+<tr><td>Qwen3.5-9B</td><td>27530</td><td>36028</td><td>1.309</td><td>多约 29%</td></tr>
+<tr><td>Qwen3-8B</td><td>27621</td><td>44978</td><td>1.628</td><td>多约 61%</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">FLORES-200 devtest，1012 组同义句。只供练习，校准没做。</p>
+
+<h2>别说 → 改说</h2>
+<ul>
+<li>“阿语都比英语多” → “看模型，从 0.96 到 1.63 倍”</li>
+<li>“阿语贵 63%” → “Qwen3-8B 的阿语 token 约是自己英语的 1.63 倍”</li>
+<li>“切成多少个词” → “切成多少个 token”</li>
+</ul>
+<p class="noprint"><a href="../lessons/0001-read-the-table.html">回到第 1 课</a></p>
+</main>
+</body>
+</html>

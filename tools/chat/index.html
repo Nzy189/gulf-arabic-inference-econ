@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jais 本地对话</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #e3e3de;
+    --user: #e8eefc; --accent: #2f5bd3; --think: #f3f1ea; --err: #b3261e; --ok: #1f7a3a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161616; --panel: #1f1f1f; --text: #ececea; --muted: #9a9a94; --line: #333;
+            --user: #24324f; --accent: #7aa2ff; --think: #262520; --err: #ff8a80; --ok: #7bd88f; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.6 system-ui, "Segoe UI", "Microsoft YaHei", "Noto Naskh Arabic", sans-serif;
+         height: 100vh; display: flex; flex-direction: column; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 10px 16px;
+           border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 16px; margin: 0 8px 0 0; }
+  .status { font-size: 13px; color: var(--muted); }
+  .status.ok { color: var(--ok); } .status.bad { color: var(--err); }
+  header label { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  header input[type=number] { width: 72px; }
+  header .spacer { flex: 1; }
+  button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--text);
+           padding: 6px 14px; border-radius: 8px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  #log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 860px; width: 100%; margin: 0 auto; padding: 10px 14px; border-radius: 10px;
+         background: var(--panel); border: 1px solid var(--line); white-space: pre-wrap; word-break: break-word; }
+  .msg.user { background: var(--user); border-color: transparent; }
+  .msg .who { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .msg details { background: var(--think); border-radius: 8px; padding: 6px 10px; margin: 4px 0 8px;
+                 color: var(--muted); font-size: 13px; }
+  .msg details summary { cursor: pointer; }
+  .msg .stats { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .msg.error { color: var(--err); }
+  .empty { margin: auto; color: var(--muted); text-align: center; max-width: 520px; }
+  footer { padding: 12px 16px; border-top: 1px solid var(--line); background: var(--panel); }
+  .row { max-width: 860px; margin: 0 auto; display: flex; gap: 8px; }
+  textarea { flex: 1; resize: none; font: inherit; padding: 8px 10px; border-radius: 8px;
+             border: 1px solid var(--line); background: var(--bg); color: var(--text); min-height: 44px; max-height: 200px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Jais-3-7B-FP8 · 本机 5080</h1>
+  <span id="status" class="status">正在连接服务…</span>
+  <span class="spacer"></span>
+  <label><input type="checkbox" id="think"> 思考模式</label>
+  <label>最多输出 <input type="number" id="maxTokens" value="1024" min="16" max="3500" step="64"> token</label>
+  <button id="clear">清空对话</button>
+</header>
+
+<main id="log">
+  <div class="empty" id="empty">
+    服务启动后就能对话。中文、英文、阿拉伯语都可以试。<br>
+    每条回答下面会显示首字延迟和生成速度。<br>
+    上下文上限 4096 token，对话太长会报错，点"清空对话"重来。
+  </div>
+</main>
+
+<footer>
+  <div class="row">
+    <textarea id="input" rows="2" placeholder="输入消息，Enter 发送，Shift+Enter 换行" dir="auto"></textarea>
+    <button id="send" class="primary" disabled>发送</button>
+    <button id="stop" disabled>停止</button>
+  </div>
+</footer>
+
+<script>
+const API = "";   // 同源：tools/chat/serve.py 把 /v1 转发给 127.0.0.1:8000 的 vLLM
+const MODEL = "IFM/Jais-3-7B-FP8";
+const $ = (id) => document.getElementById(id);
+const log = $("log"), input = $("input"), sendBtn = $("send"), stopBtn = $("stop"), statusEl = $("status");
+let history = [];          // [{role, content}]
+let ready = false, busy = false, controller = null;
+
+function setStatus(text, cls) { statusEl.textContent = text; statusEl.className = "status " + (cls || ""); }
+function refreshButtons() { sendBtn.disabled = !ready || busy; stopBtn.disabled = !busy; }
+
+async function checkServer() {
+  try {
+    const r = await fetch(API + "/v1/models", { cache: "no-store" });
+    const d = await r.json();
+    const m = d.data.find((x) => x.id === MODEL);
+    if (!m) throw new Error("模型名不对");
+    if (!ready) setStatus("● 已连接，上下文 " + m.max_model_len + " token", "ok");
+    ready = true;
+  } catch (e) {
+    ready = false;
+    setStatus("○ 服务还没就绪（启动约 4 分钟），自动重试中…", "bad");
+  }
+  refreshButtons();
+}
+checkServer();
+setInterval(checkServer, 5000);
+
+function addMessage(role) {
+  $("empty")?.remove();
+  const box = document.createElement("div");
+  box.className = "msg " + role;
+  const who = document.createElement("div");
+  who.className = "who";
+  who.textContent = role === "user" ? "你" : "Jais";
+  box.appendChild(who);
+  log.appendChild(box);
+  return box;
+}
+
+function scrollDown() { log.scrollTop = log.scrollHeight; }
+
+async function send() {
+  const text = input.value.trim();
+  if (!text || !ready || busy) return;
+  input.value = "";
+  const u = addMessage("user");
+  const ut = document.createElement("div"); ut.dir = "auto"; ut.textContent = text; u.appendChild(ut);
+  history.push({ role: "user", content: text });
+
+  const box = addMessage("assistant");
+  const thinkOn = $("think").checked;
+  let thinkBox = null, thinkText = null;
+  if (thinkOn) {
+    thinkBox = document.createElement("details"); thinkBox.open = true;
+    const s = document.createElement("summary"); s.textContent = "思考过程";
+    thinkText = document.createElement("div"); thinkText.dir = "auto";
+    thinkBox.append(s, thinkText); box.appendChild(thinkBox);
+  }
+  const answer = document.createElement("div"); answer.dir = "auto"; answer.textContent = "…";
+  const stats = document.createElement("div"); stats.className = "stats";
+  box.append(answer, stats);
+  scrollDown();
+
+  busy = true; refreshButtons();
+  controller = new AbortController();
+  const started = performance.now();
+  let firstAt = null, reply = "", reasoning = "", usage = null;
+  // Jais 的对话模板要求历史里每条模型回答都带思考字段（可以为空），否则第二轮报 400
+  const remember = () => history.push({ role: "assistant", content: reply, reasoning });
+
+  try {
+    const r = await fetch(API + "/v1/chat/completions", {
+      method: "POST", signal: controller.signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: MODEL, messages: history, stream: true,
+        stream_options: { include_usage: true },
+        max_tokens: Number($("maxTokens").value) || 1024,
+        temperature: 1.0, top_p: 0.95,   // vLLM 官方 Jais-3 示例的取值
+        chat_template_kwargs: { reasoning_effort: thinkOn ? "high" : "low" },
+      }),
+    });
+    if (!r.ok) throw new Error((await r.text()).slice(0, 400));
+    const reader = r.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    answer.textContent = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split("\n"); buf = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith("data:")) continue;
+        const data = line.slice(5).trim();
+        if (data === "[DONE]") continue;
+        const chunk = JSON.parse(data);
+        if (chunk.usage) usage = chunk.usage;
+        const delta = chunk.choices?.[0]?.delta || {};
+        const thought = delta.reasoning_content ?? delta.reasoning ?? "";
+        if ((thought || delta.content) && firstAt === null) firstAt = performance.now();
+        if (thought) { reasoning += thought; if (thinkText) thinkText.textContent += thought; }
+        if (delta.content) { reply += delta.content; answer.textContent = reply; }
+      }
+      scrollDown();
+    }
+    if (thinkBox) thinkBox.open = false;
+    remember();
+    const total = (performance.now() - started) / 1000;
+    const ttft = firstAt ? (firstAt - started) : null;
+    const out = usage?.completion_tokens;
+    const genSec = firstAt ? (performance.now() - firstAt) / 1000 : null;
+    stats.textContent = [
+      ttft !== null ? `首字 ${ttft.toFixed(0)} ms` : null,
+      out ? `输出 ${out} token` : null,
+      out && genSec ? `${(out / genSec).toFixed(1)} token/秒` : null,
+      usage ? `本轮输入 ${usage.prompt_tokens} token` : null,
+      `总耗时 ${total.toFixed(1)} 秒`,
+    ].filter(Boolean).join(" · ");
+    if (!reply) answer.textContent = thinkOn ? "（输出额度用在了思考上，还没开始回答。调大“最多输出”再试）" : "（空回答）";
+  } catch (e) {
+    if (e.name === "AbortError") {
+      stats.textContent = "已停止";
+      if (reply) remember();
+      else history.pop();            // 没有回答就撤回这条提问，避免对话错位
+    } else {
+      box.classList.add("error");
+      answer.textContent = "出错了：" + e.message;
+      history.pop();
+    }
+  } finally {
+    busy = false; controller = null; refreshButtons(); input.focus();
+  }
+}
+
+sendBtn.onclick = send;
+stopBtn.onclick = () => controller?.abort();
+$("clear").onclick = () => {
+  history = [];
+  log.innerHTML = '<div class="empty" id="empty">对话已清空。</div>';
+};
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 1 课：读对那张表</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<main>
+<p class="meta">Day 2 · 第 1 课，共 4 课 · 约 10 分钟</p>
+<h1>读对那张表</h1>
+<p class="lead">学完这课，你能看着 5 个模型的结果，说出两句经得起追问的话。</p>
+<p class="note">它在整条线的位置：<b>成本 = 每个 token 多少钱 × 同样内容要多少 token</b>。今天只管右边。</p>
+
+<h2>先猜一下</h2>
+<p>“银行早上九点开门”，英语切成 9 个 token。换成意思相同的阿语，5 个模型会切成多少个？</p>
+<div id="guess"></div>
+
+<h2>看真的怎么切</h2>
+<p>分词器把文字切成小块，一块叫一个 token。一个词可能被切成好几块（<a href="https://huggingface.co/learn/llm-course/zh-CN/chapter2/4">原理</a>）。下面是用本机真实分词器切的，换模型看看，数字怎么变。</p>
+<div id="viewer"></div>
+<p class="note">三句话是为这课自编的，阿语没请母语者审过，不属于正式语料。阿语从右往左读。</p>
+
+<h2>自己算一次倍数</h2>
+<p>三句话合起来，英语一共 26 个 token。Qwen3-8B 的阿语是 14 + 13 + 14 = 41 个。</p>
+<div id="n1"><p>阿语是英语的几倍（保留两位小数）？ <input type="text" inputmode="decimal" aria-label="Qwen3-8B 的倍数"> <button type="button">检查</button></p><div class="fb" aria-live="polite"></div></div>
+<p>Jais 的阿语是 10 + 6 + 11 = 27 个。</p>
+<div id="n2"><p>倍数是几？ <input type="text" inputmode="decimal" aria-label="Jais 的倍数"> <button type="button">检查</button></p><div class="fb" aria-live="polite"></div></div>
+<p>正式结果就是同一个除法，只是从 3 句换成 <a href="https://github.com/facebookresearch/flores/blob/main/flores200/README.md">FLORES-200</a> 的 1012 组同义句。</p>
+
+<h2>这张表有两种读法</h2>
+<div class="scroll">
+<table>
+<thead><tr><th>模型</th><th>英语 token</th><th>标准阿语 token</th><th>倍数</th></tr></thead>
+<tbody>
+<tr><td>ALLaM-7B</td><td>29443</td><td>28370</td><td class="hit">0.964</td></tr>
+<tr><td>Jais-3-7B</td><td>26573</td><td class="hit">27855</td><td>1.048</td></tr>
+<tr><td>Ministral-3-8B</td><td>27827</td><td>34554</td><td>1.242</td></tr>
+<tr><td>Qwen3.5-9B</td><td>27530</td><td>36028</td><td>1.309</td></tr>
+<tr><td>Qwen3-8B</td><td>27621</td><td>44978</td><td>1.628</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">来源：本机 results/tokenizer/summary.csv。深色格是该列最低。只供练习，校准没做，先别公开。</p>
+<p><b>横着比：和自己的英语比。</b>同一行，阿语 ÷ 英语，得到倍数。它回答：<em>这个模型换成阿语要多花多少？</em></p>
+<p><b>竖着比：模型之间比。</b>同一列，看谁的阿语总数少。它回答：<em>只处理阿语，哪个模型切得少？</em></p>
+<p>两种读法的“最低”不是同一个模型。ALLaM 倍数最低，但它切英语最碎（29443，这一列最多），除数大，倍数就被拉低。阿语总数最少的是 Jais。</p>
+
+<h2>考一考</h2>
+<p class="note">先别往上翻。答错没关系，想不起来再去看，记得会更牢。</p>
+<div id="quiz"></div>
+
+<h2>说给面试官听</h2>
+<p>面试官问：“你测出来的结果是什么？”不看表，写两三句：一句横着比，一句竖着比，至少带两个数字。</p>
+<textarea id="say" aria-label="你的回答" placeholder="在 1012 组同义句上……"></textarea>
+<p><button type="button" id="show">写完了，看参考</button></p>
+<div id="model" hidden>
+<blockquote>在 1012 组阿英同义句上，标准阿语的 token 数是英语的 0.96 到 1.63 倍，主要看用哪个模型。倍数最低的是 ALLaM；但只看阿语总数，最少的是 Jais，同样的内容，Qwen3-8B 比它多约 61%。</blockquote>
+<p>对照这四条：</p>
+<ul>
+<li>说了“看哪个模型”，没说“阿语都比英语多”</li>
+<li>分清了倍数和总数</li>
+<li>说的是 token，没说成“词”或“成本”</li>
+<li>至少两个数字，而且说清是和谁比</li>
+</ul>
+</div>
+
+<h2>接着看</h2>
+<ul>
+<li>首选资料：<a href="https://huggingface.co/learn/llm-course/zh-CN/chapter2/4">Hugging Face 课程：Tokenizers（中文）</a>，读到“基于子词”那一节就够。</li>
+<li>想看前人怎么做：<a href="https://arxiv.org/abs/2305.15425">Language Model Tokenizers Introduce Unfairness Between Languages</a>，读摘要就行。</li>
+<li>复习用：<a href="../reference/day2-cheatsheet.html">Day 2 速查表</a></li>
+</ul>
+<div class="ask"><b>哪里没懂，直接回聊天里问。</b>把你写的那两三句也发给我，我来当面试官追问。下一课：这些数字稳不稳。</div>
+</main>
+<script src="../assets/lesson.js"></script>
+<script>
+quiz(document.getElementById('guess'), [{
+  q: '你猜哪一种？',
+  opts: ['五个都多于九个', '五个都等于九个', '要看是哪个模型'],
+  answer: 2,
+  why: ['往下看，有一个模型正好也是 9 个。', '往下看，有的模型切到了 14 个。', '14、12、12、10、9，同一句话，五把“刀”切得不一样。']
+}]);
+tokenViewer(document.getElementById('viewer'), {
+  models: ['Qwen3-8B', 'Qwen3.5-9B', 'Ministral-3-8B', 'Jais-3-7B', 'ALLaM-7B'],
+  en: [
+    ['The', 'bank', 'opens', 'at', 'nine', 'in', 'the', 'morning', '.'],
+    ['Please', 'bring', 'your', 'identity', 'card', 'with', 'you', '.'],
+    ['I', 'want', 'to', 'open', 'a', 'new', 'bank', 'account', '.']
+  ],
+  ar: [
+    [['يف','تح','البنك','أبو','اب','ه','في','الساعة','الت','اس','عة','صباح','ًا','.'], ['ير','ج','ى','إ','حضار','ب','طا','قة','اله','وية','مع','ك','.'], ['أ','ريد','أن','أ','فتح','ح','ساب','ًا','مصر','في','ًا','جديد','ًا','.']],
+    [['يف','تح','البنك','أبواب','ه','في','الساعة','التاس','عة','صباح','ًا','.'], ['ير','ج','ى','إح','ض','ار','بطاقة','الهوية','مع','ك','.'], ['أ','ريد','أن','أ','فتح','حساب','ًا','مصرف','يًا','جديد','ًا','.']],
+    [['يف','تح','البنك','أبو','ابه','في','الساعة','الت','اسعة','صباح','ًا','.'], ['ير','ج','ى','إ','حض','ار','بط','اقة','الهوية','معك','.'], ['أ','ريد','أن','أ','فتح','حساب','ًا','مصر','في','ًا','جديد','ًا','.']],
+    [['يف','تح','البنك','أبوابه','في','الساعة','التاسعة','صباح','ًا','.'], ['يرجى','إحضار','بطاقة','الهوية','معك','.'], ['أريد','أن','أف','تح','حساب','ًا','مصرفي','ًا','جديد','ًا','.']],
+    [['يفتح','البنك','أب','وابه','في','الساعة','التاسعة','صباحًا','.'], ['يرجى','إحضار','بطاقة','الهوية','معك','.'], ['أريد','أن','أ','فتح','حساب','ًا','مصرفي','ًا','جديد','ًا','.']]
+  ]
+});
+numberCheck(document.getElementById('n1'), 1.577, 0.008, '对，41 ÷ 26 ≈ 1.58，阿语多花约 58%。', '再试试：阿语 41 放上面，英语 26 放下面。');
+numberCheck(document.getElementById('n2'), 1.038, 0.008, '对，27 ÷ 26 ≈ 1.04，几乎持平。', '再试试：阿语 27 除以英语 26。');
+quiz(document.getElementById('quiz'), [
+  { q: 'Qwen3-8B 的 1.63 倍，是和谁比？',
+    opts: ['和别家模型英语比', '和它自己的英语比', '和别家模型阿语比'], answer: 1,
+    why: ['倍数是同一行里的除法。', '倍数是横着比，只在自己这一行。', '那是竖着比，看的是阿语总数。'] },
+  { q: '客户只处理阿语，想知道哪个模型切得最少，该怎么看？',
+    opts: ['横着比阿英倍数', '竖着比英语总数', '竖着比阿语总数'], answer: 2,
+    why: ['倍数会受英语那个除数影响。', '客户不处理英语。', '同样的阿语内容，看谁的总数小，最少的是 Jais。'] },
+  { q: 'ALLaM 倍数最低，阿语总数却比 Jais 多，为什么？',
+    opts: ['它的英语切得碎', '它的阿语切得碎', '它的阿语句子少'], answer: 0,
+    why: ['英语 29443 是五个里最多的，除数大，倍数就低。', '它的阿语 28370，只比 Jais 多约 2%，不算碎。', '五个模型用的是同样的 1012 组句子。'] },
+  { q: '在 Qwen3-8B 上，下面哪句我们真的测过？',
+    opts: ['阿语费用约为英语的 1.63 倍', '阿语耗时约为英语的 1.63 倍', '阿语用量约为英语的 1.63 倍'], answer: 2,
+    why: ['费用还要看怎么收费，没测。', '速度要等压测。', '这里的用量指 token 个数，我们只数了这个。'] },
+  { q: '复习：再加一万句 FLORES，什么问题仍然在？',
+    opts: ['和业务像不像', '结果晃得多大', '区间够不够窄'], answer: 0,
+    why: ['样本量管准不准，代表性管像不像。', '句子多了，晃动会变小。', '句子多了，区间会变窄。'] }
+]);
+reveal(document.getElementById('show'), document.getElementById('model'));
+</script>
+</body>
+</html>

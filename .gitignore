@@ -1,0 +1,16 @@
+__pycache__/
+.venv/
+.env
+*.pdf
+/data/raw/
+/data/processed/
+/results/tokenizer/*
+!/results/tokenizer/.gitkeep
+/results/dryrun_5080/*
+!/results/dryrun_5080/.gitkeep
+/data/flores200_dataset/
+
+# 本机工具缓存，不进库
+.idea/
+.ua/
+.claude/settings.local.json
