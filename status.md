@@ -103,3 +103,4 @@
    .venv\Scripts\python.exe scripts\run_bench.py IFM/Jais-3-7B-FP8 --tokenizer "<本地模型目录>" --revision 93f9b223e097ffa344e9dfb83b794dd212c3a55b --ar-ratio 1.0482 --groups A --concurrency 1 --requests 5 --warmup 1 --container <容器名>
    ```
 4. 冒烟测试通过后跑正式矩阵（Day 5）
+- 2026-12-04：README 重写成英文作品展示版（TL;DR 4 条发现、方法和设计理由、结果表、预测错在哪、局限、路线图、10 个徽章、流程图），数字标明是 5080 彩排初步结果；新增 MIT 许可证（版权人 Montana，只管自己写的代码和文档）
