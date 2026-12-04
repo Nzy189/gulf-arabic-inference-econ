@@ -14,3 +14,4 @@ __pycache__/
 .idea/
 .ua/
 .claude/settings.local.json
+/results/experiments/
