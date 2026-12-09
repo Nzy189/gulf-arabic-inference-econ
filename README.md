@@ -82,6 +82,8 @@ flowchart LR
 | Qwen3.5-9B | 27,530 | 36,028 | 1.309 [1.296, 1.322] | 1.340 | +29% |
 | Qwen3-8B | 27,621 | 44,978 | 1.628 [1.611, 1.648] | 1.630 | +61% |
 
+Llama-3.1-8B was on the initial shortlist but is excluded: Arabic is not among its officially supported languages.
+
 Two different questions, two different winners:
 
 - **Lowest Arabic/English ratio:** ALLaM. But that is partly because its tokenizer splits *English* finely, which inflates the denominator.
@@ -165,7 +167,6 @@ Also learned along the way: a "98% GPU utilization" reading only means the GPU a
 - **Gulf Arabic itself is not measured yet.** FLORES-200 covers Modern Standard Arabic and Egyptian Arabic only; a Gulf-dialect corpus (MADAR) is planned. Egyptian results must not be generalized to Gulf dialects.
 - **Before publishing externally:**
   - calibration against published tokenizer numbers is still pending;
-  - Llama-3.1-8B is awaiting gated access;
   - model and dataset licenses still need review.
 
 ## Roadmap
@@ -239,4 +240,4 @@ status.md       Running project log
 
 Code and documentation: [MIT](LICENSE) © 2026 Montana.
 
-Models and datasets keep their own licenses: FLORES-200, Jais, ALLaM, Qwen, Ministral and Llama are each governed by their publishers' terms.
+Models and datasets keep their own licenses: FLORES-200, Jais, ALLaM, Qwen and Ministral are each governed by their publishers' terms.
