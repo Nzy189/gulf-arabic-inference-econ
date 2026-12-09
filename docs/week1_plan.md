@@ -20,7 +20,7 @@
 | Day 1 | 备料：建目录、申请权限、定模型名单 | 1 h | 目录建好，申请已提交 |
 | Day 2–3 | 数 token：算出阿语是英文的几倍 | 3–4 h | `summary.csv` 能一键重跑出来 |
 | Day 4–5 | 彩排：5080 上跑通压测脚本 | 3–4 h | 阿英对照跑通一轮 |
-| Day 6–7 | 收尾：画图、复盘、写上云操作单 | 1 h | `week2_cloud_runbook.md` 写好 |
+| Day 6–7 | 收尾：画图、复盘、写上云操作单 | 约 3 h（原估 1 h） | `week2_cloud_runbook.md` 写好 |
 
 Day 2–3 的倍数决定 Day 4–5 B 组的输出长度，所以顺序不能换。
 
@@ -31,7 +31,7 @@ Day 2–3 的倍数决定 Day 4–5 B 组的输出长度，所以顺序不能换
 | 顺序 | 跑什么 | 产出 | 现在能跑吗 |
 |---|---|---|---|
 | 1 | `scripts/01_tokenizer_audit.py` | `results/tokenizer/summary.csv` 等 | 能，已跑完 |
-| 2 | `analysis/plot_tokenizer.py` | `inflation.png` | 能，图要重画 |
+| 2 | `analysis/plot_token_tax.py` | `analysis/arabic_token_tax.png` | 能，2026-12-09 已画（取代旧的 `plot_tokenizer.py`） |
 | 3 | 合并命令（4.4 第 4 步） | `data/raw/flores_msa.tsv` | 能，已跑完 |
 | 4 | `data/prepare_parallel.py` | `data/processed/parallel.tsv` | 能，已跑完 |
 | 5 | Docker 启动 vLLM（代替 `02_serve_vllm.sh`） | 一个开着的服务 | 没试过 |
@@ -46,12 +46,12 @@ Day 2–3 的倍数决定 Day 4–5 B 组的输出长度，所以顺序不能换
 | `mistralai/Ministral-3-8B-Instruct-2512-BF16` | 8.92B | 17.8 GB | 公开 | 新版通用 |
 | `inception42/Jais-3-7B` | 9.00B | 18.0 GB | 公开 | 阿语模型 |
 | `humain-ai/ALLaM-7B-Instruct-preview` | 7.00B | 14.0 GB | 公开 | 阿语模型，上下文只有 4096 |
-| `meta-llama/Llama-3.1-8B-Instruct` | 8.03B | 16.1 GB | **人工审批** | 通用 |
+| ~~`meta-llama/Llama-3.1-8B-Instruct`~~ | 8.03B | 16.1 GB | 人工审批 | **已排除**（2026-12-09）：官方支持的语言里没有阿语，项目不会选它部署 |
 
 固定的 revision 在 `configs/models.json`。
 
 - **名字不等于大小：** Jais-3-7B 实际 9.0B，算成本按实际参数量。
-- **校准用分词器【待确认】：** 手册的参照值（Qwen2.5-7B 1.70、Mistral-7B 3.86–3.94）对应的是被换掉的旧模型。建议额外保留 `Qwen/Qwen2.5-7B-Instruct` 和 `mistralai/Mistral-7B-Instruct-v0.3` 的**分词器**（不下权重），专门用来检查脚本对不对，不算进正式的 6 个。
+- **校准用分词器【待确认】：** 手册的参照值（Qwen2.5-7B 1.70、Mistral-7B 3.86–3.94）对应的是被换掉的旧模型。建议额外保留 `Qwen/Qwen2.5-7B-Instruct` 和 `mistralai/Mistral-7B-Instruct-v0.3` 的**分词器**（不下权重），专门用来检查脚本对不对，不算进正式的 5 个。
 
 ## 2. 照做会出错的 4 处
 
@@ -71,11 +71,11 @@ nohup bash -c "sleep 4h; runpodctl pod stop $RUNPOD_POD_ID" >/tmp/autostop.log 2
 
 - [x] 建目录：`analysis`、`configs`、`data`、`scripts`、`results/tokenizer`、`results/dryrun_5080`
 - [x] `docs` 目录（本文件所在）
-- [x] 固定 6 个模型的 revision，写进 `configs/models.json`（已和 HF 接口核对）
+- [x] 固定 6 个候选模型的 revision（Llama 后来排除，已从清单删掉），写进 `configs/models.json`（已和 HF 接口核对）
 - [x] `configs/models.json` 的格式和已恢复的 `scripts/01_tokenizer_audit.py` 一致（列表 `[{"id": …}]`）；手册 §4 的脚本要另一种格式 `{"名称": {"repo": …, "revision": …}}`，换用它时要改
 - [x] 恢复 `.gitignore`（2026-11-25），并加上 `/data/flores200_dataset/`；PDF、语料、`.env` 都不会被提交
 - [x] Python 环境：`.venv`（Python 3.14.4，已有 transformers 5.24.1、matplotlib 3.11.2）
-- [ ] 提交 Llama 申请，人工审批可能要等 【待确认：Llama 官方支持语言里没有阿语，建议去掉，去掉就不用申请】
+- [x] ~~提交 Llama 申请~~ 不申请：Llama 已排除（2026-12-09，见第 1 节）
 - [ ] 确认 GitHub 仓库是 Private，项目 1 收口后再公开 【待确认】
 - [ ] 合规自检：只用个人账号、公开数据、公开镜像；不混入公司账号、客户语料、业务参数
 - [ ] 公开前确认 FLORES 和 MADAR 的许可条款
@@ -106,8 +106,8 @@ nohup bash -c "sleep 4h; runpodctl pod stop $RUNPOD_POD_ID" >/tmp/autostop.log 2
   results\tokenizer\run_meta.json    这次用的版本、语料校验码、跳过或失败的模型
   results\tokenizer\msa\audit.csv    标准阿语，每句一行
   results\tokenizer\egy\audit.csv    埃及方言，每句一行
-        ↓  analysis\plot_tokenizer.py
-  inflation.png
+        ↓  analysis\plot_token_tax.py      ← 只读 summary.csv
+  analysis\arabic_token_tax.png      倍数对比图（5 个模型 × 两种阿语，带 95% 区间）
 
 给压测备料（Day 4 用）
   FLORES 两个文件 → 合并命令 → data\raw\flores_msa.tsv
@@ -160,7 +160,7 @@ nohup bash -c "sleep 4h; runpodctl pod stop $RUNPOD_POD_ID" >/tmp/autostop.log 2
 .venv\Scripts\python.exe scripts\01_tokenizer_audit.py
 ```
 
-会看到 1 行 `SKIP`（Llama，要审批，自动跳过）、10 行 `OK`、最后 `Wrote …summary.csv`。没有 `FAIL` 就是成功。
+会看到 10 行 `OK`（5 个模型 × 2 种阿语）、最后 `Wrote …summary.csv`。没有 `FAIL` 就是成功。
 
 **对答案**（倍数后面是 95% 区间）：
 
@@ -172,11 +172,13 @@ nohup bash -c "sleep 4h; runpodctl pod stop $RUNPOD_POD_ID" >/tmp/autostop.log 2
 | Qwen3.5-9B | 27530 | 36028 | 1.309 [1.296, 1.322] | 36887 | 1.340 [1.328, 1.355] |
 | Qwen3-8B | 27621 | 44978 | 1.628 [1.611, 1.648] | 45032 | 1.630 [1.614, 1.650] |
 
-**第 3 步：画图（可选，现在的图只能自己看）**
+**第 3 步：画图**
 
 ```powershell
-.venv\Scripts\python.exe analysis\plot_tokenizer.py --input results\tokenizer\msa\audit.csv --output results\tokenizer\msa\inflation.png
+.venv\Scripts\python.exe analysis\plot_token_tax.py
 ```
+
+读 `results\tokenizer\summary.csv`，输出 `analysis\arabic_token_tax.png`，同时把画进图的 10 个数打印出来。
 
 **第 4 步：给 Day 4 备料，合并成一张表**
 
@@ -372,32 +374,34 @@ curl.exe http://127.0.0.1:8000/v1/models
 - [x] 升级 `run_bench.py`（上表 5 项；假服务器自测 + 真服务冒烟都通过）
 - [x] ⑤ 16 轮跑完，结果带元数据（2026-12-04，`results/dryrun_5080/bench-20261204T083033Z.json`，commit `1e51923` 后跑；总结见 `docs/day5_summary.md`）
 
-## 6. Day 6–7：收尾（1 小时）
+## 6. Day 6–7：收尾（约 3 小时，拆成两天）
+
+Day 6 定范围、画图、整理踩坑表，细节见 `docs/day6_plan.md`；Day 7 查报价、写上云操作单。
 
 顺序：先画图，再复盘，最后写上云操作单。
 
-1. **画图。** 依赖 Day 2–3 的 `summary.csv`（已有）。输出 `analysis/arabic_token_tax.png`。旧的 `plot_tokenizer.py` 只能画一种语料、没有 95% 区间，也要改。
+1. **画图。** 依赖 Day 2–3 的 `summary.csv`（已有）。输出 `analysis/arabic_token_tax.png`。旧的 `plot_tokenizer.py` 只能画一种语料、没有 95% 区间，已由 `plot_token_tax.py` 取代（2026-12-09）。
 2. **复盘。** 翻一遍 Day 4–5 的报错和解决办法，写进操作单，免得在云上按小时付费时再踩。
 3. **写操作单。** 第 2 周开机后照着一步步做的清单。
 
-- [ ] 图：6 个模型【改，手册是 5 个；去掉 Llama 就是 5 个】× 英文、标准阿语、埃及方言的 token 倍数，带 95% 区间
-- [ ] 海湾方言单独一张，注明“MADAR 串联估计”
+- [x] 图：5 个模型 × 标准阿语、埃及方言的 token 倍数（英文 = 1.0），带 95% 区间（2026-12-09，`analysis/arabic_token_tax.png`）
+- [ ] ~~海湾方言单独一张~~ 移出第 1 周（2026-12-09）：要等 MADAR 语料
 - [ ] `docs/week2_cloud_runbook.md`：供应商、规格、实时报价、权重预下载、自动停机、删除检查项
 
 ## 7. 验收：全部打勾才进第 2 周
 
 | 产出 | 标准 |
 |---|---|
-| `results/tokenizer/summary.csv` | 6 个模型【改】× 3 种语料，带区间，一键复现。现状：5 个已完成，缺 Llama |
+| `results/tokenizer/summary.csv` | 5 个模型 × 3 种语料，带区间，一键复现。现状：已完成 |
 | `analysis/arabic_token_tax.png` | 看得清通用模型和阿语模型（Jais、ALLaM）的差距 |
 | `scripts/02_serve_vllm.sh`、`scripts/03_run_bench.sh` | 5080 上跑通 A、B 两组，吐出带元数据的 JSON |
 | `docs/week2_cloud_runbook.md` | 有报价、停机和删除步骤 |
 
-- [ ] 6 个模型的 token 倍数表完成（Llama 没批下来就先出 5 个，注明缺一个）
-- [ ] 对比图完成
+- [x] 5 个模型的 token 倍数表完成（2026-11-25；Llama 已排除）
+- [x] 对比图完成（2026-12-09）
 - [x] 阿英对照压测无报错，输入输出吞吐分开，有 P99（2026-12-04，16 种组合，见 `docs/day5_summary.md`）
 - [x] 前缀缓存状态已写进元数据（启动参数里有没有关闭开关 + 运行期间缓存命中数，冒烟测试命中 0）
-- [ ] 自动停机用 2 分钟版本验证过
+- [ ] 自动停机用 2 分钟版本验证过（本机做不了，放到第 2 周开机第一步）
 - [x] 元数据自动记录（`run_bench.py` 自动写入显卡、驱动、CUDA、vLLM 版本、镜像 digest、启动参数、仓库 commit）
 
 ## 8. 发布前记住

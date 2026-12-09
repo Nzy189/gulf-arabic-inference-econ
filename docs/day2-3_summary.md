@@ -181,7 +181,7 @@ Qwen3-8B 的真实例子：第 1 轮摸到 646 组不同的句子，倍数 1.629
 
 | 支线 | 管公式的哪部分 | 文件 | 现在 |
 |---|---|---|---|
-| ① 数 token | 右边 | FLORES + `configs/models.json` → `scripts/01_tokenizer_audit.py` → `summary.csv` 等 → `analysis/plot_tokenizer.py` | 已跑完，图待重画 |
+| ① 数 token | 右边 | FLORES + `configs/models.json` → `scripts/01_tokenizer_audit.py` → `summary.csv` 等 → `analysis/plot_token_tax.py` | 已跑完；图 2026-12-09 画好（`analysis/arabic_token_tax.png`） |
 | ② 测速度 | 左边 | 合并命令 → `data/prepare_parallel.py` → `parallel.tsv` → `scripts/run_bench.py`（向 vLLM 服务发请求）→ `bench-….json` | 脚本待升级 |
 | ③ 你来定 | 合格线和卡价 | `configs/sla.json`、`configs/hardware_prices.json` | 都是空的 |
 | ④ 算成本 | 合起来 | — | 还没有脚本 |
