@@ -125,3 +125,5 @@
 - 2026-12-09：Q/K/V 第 5 题：主线对（Q 不同 → 打分、比例不同），结尾"每层累积才拉开"跑偏，差别同一层就有。5 题对 3 题半，已记进 `docs/day4-5_summary.md` 14.11。改动未 commit
 - 2026-12-09：按本人要求，Q/K/V 复习记录从 `day6_summary.md` 挪到首次讲 Q/K/V 的 `docs/day4-5_summary.md`（新增 14.11，14.1 索引加 2 行）；Day 6 总结只留一句指引
 - 2026-12-16：本人定第 2 周用 **RunPod**（备选 Lambda）。不用平台自带的 vLLM 模板（版本不明），自建模板，镜像填本机锁定的 `vllm/vllm-openai:v0.34.0@sha256:20fdb089…`；镜像栏能否填 @sha256 写法【待核实】。记进 `docs/day6_summary.md` 2.2。下一步：Day 7 选显卡、查报价、写操作单
+- 2026-12-17：写了 `docs/day7_plan.md`（Day 7：选卡记报价 → 核实 RunPod 6 件事 → 补 run_bench/serve.sh 并本机验证 → 写上云操作单 → 收口并合并 main），按冷读意见改过一轮。待本人定：Qwen3-8B 是否用 FP8 版（计划 2.2）。还没 commit
+- 2026-12-17：本人定 Qwen3-8B 用 FP8 版（`Qwen/Qwen3-8B-FP8`），和 Jais FP8 精度一致；前提是 Day 7 第 4 节核实仓库存在、分词器和原版一样。计划 2.2 已更新
