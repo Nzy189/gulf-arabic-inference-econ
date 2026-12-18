@@ -127,3 +127,42 @@
 - 2026-12-16：本人定第 2 周用 **RunPod**（备选 Lambda）。不用平台自带的 vLLM 模板（版本不明），自建模板，镜像填本机锁定的 `vllm/vllm-openai:v0.34.0@sha256:20fdb089…`；镜像栏能否填 @sha256 写法【待核实】。记进 `docs/day6_summary.md` 2.2。下一步：Day 7 选显卡、查报价、写操作单
 - 2026-12-17：写了 `docs/day7_plan.md`（Day 7：选卡记报价 → 核实 RunPod 6 件事 → 补 run_bench/serve.sh 并本机验证 → 写上云操作单 → 收口并合并 main），按冷读意见改过一轮。待本人定：Qwen3-8B 是否用 FP8 版（计划 2.2）。还没 commit
 - 2026-12-17：本人定 Qwen3-8B 用 FP8 版（`Qwen/Qwen3-8B-FP8`），和 Jais FP8 精度一致；前提是 Day 7 第 4 节核实仓库存在、分词器和原版一样。计划 2.2 已更新
+- 2026-12-17：Day 7 第 1 步（准备）完成：建了 `docs/day7_summary.md` 骨架，2.2 节把 Day 6 踩坑表里要处理的 8 条对到操作单的具体步骤。下一步：第 2 步选卡、记报价、核实 Qwen3-8B-FP8
+- 2026-12-17：Day 7 第 2 步（选卡、报价）完成：报价从 RunPod 官网价格页记（控制台要登录，库存放到开机当天看）：H100 SXM 4.39、H200 5.29、RTX Pro 6000 2.69、H100 PCIe 2.89 美元/小时，按秒计费，写进 `configs/hardware_prices.json`。**选 H100 SXM**，预算重算约 8.8 美元。`Qwen/Qwen3-8B-FP8` 核实可用：revision `220b46e3…`，`tokenizer.json` sha256 和原版一样，倍数 1.6284 照用；不需要 `--trust-remote-code`。结论写进 `docs/day7_summary.md` 2.3。下一步：第 3 步核实 RunPod 6 件事。还没 commit
+- 2026-12-17：Day 7 第 3 步（核实 RunPod 6 件事）完成，结论和链接在 `docs/day7_summary.md` 2.4。文档写明：CPU Pod 能挂网络卷（限 Secure Cloud）；Pod 自带 `RUNPOD_API_KEY`、`RUNPOD_POD_ID`，文档说每个 Pod 预装 `runpodctl`；网络卷 0.09 美元/GB/月；传文件用 `runpodctl send/receive`。待上云核实：镜像指纹写法、拉镜像是否计费、vLLM 镜像里有没有 `runpodctl`、机房库存。新发现：Pod 里不能跑 Docker（第 4 步改代码必须做）；HTTP 代理 100 秒超时（压测要在 Pod 里打 localhost）；官方定时停机 `stopAt`；停机清空容器盘。建议这次不用网络卷，直接在 H100 上下载模型，待本人定。下一步：第 4 步补代码。还没 commit
+- 2026-12-17：本人定**不用网络卷**，直接在 GPU Pod 上下载模型。本人指出"怎么又成两个模型了"，查了来源：Day 2–3 数 token 测的是 5 个模型（只用 CPU）；第 2 周 GPU 压测"只测 Jais 和 Qwen3-8B 两个"是 12-04 重写 README（第 176 行）时写进去的，之后 Day 6 总结 4.1、Day 7 计划 1.1 和预算（2.1 决定 4）照搬下来，**本人从没确认过**，12-09 的 7 个范围决定里也没有这条；而且 Day 2–3 总结第 145 行建议的是"Jais、ALLaM，加 Qwen3.5 对照"，两处说法不一致。待本人定第 2 周压测几个模型，定了再改预算、README、Day 7 计划
+- 2026-12-17：本人定第 2 周**压测 5 个模型**，并提出"现在 2026 年底，模型可能都过时了"。查了 Hugging Face 官方组织的发布记录（接口按创建时间排序）：
+  - Jais-3-7B 2026-09 发布，是最新的；Ministral-3-8B（2025-10 建库，"2512" 版）仍是 Mistral 最新的小模型，原版就是 FP8；ALLaM-7B-preview（2025-02）没有更新的公开版本
+  - Qwen 小尺寸的最新版是 Qwen3.5-9B（2026-02）；Qwen3-8B（2025-04）已被它取代。更新的 Qwen3.8 只有 27B 和更大的版本（2026-08，官方 FP8，vLLM 0.34 支持，分词器和 Qwen3.5 不同）；Qwen4-35B-A3B（2026-12-03，混合专家结构）连 vLLM 0.35.0 的模型清单里都还没有
+  - 其他海湾阿语模型：QCRI 的 Fanar-2-27B-Instruct（卡塔尔，2026-03，基于 Gemma 3，分词器和 Gemma 3 完全一样，没有官方 FP8）
+  - 没有官方 FP8 版的：Qwen3.5-9B、ALLaM、Fanar-2
+  - Ministral FP8 版和 Day 2–3 数的 BF16 版：`tekken.json` 一样，`tokenizer.json` 指纹不同，要重数确认
+  - 待本人定：5 个具体是哪 5 个；没有官方 FP8 的模型怎么处理
+- 2026-12-17：本人定第 2 周**压测 6 个模型**：Jais-3-7B、ALLaM-7B、Ministral-3-8B、Qwen3.5-9B、Qwen3.8-27B、Fanar-2-27B（Qwen3-8B 不压测）；没有官方 FP8 的（ALLaM、Qwen3.5、Fanar-2）由 vLLM 现场转 FP8。压测清单在 `configs/models_week2.json`（6 个 revision、大小、参数量已和 HF 接口核对）
+- 2026-12-17：按本人要求**新模型从第 1 周起并入**，缺数据留空、以后需要再本机补测：
+  - `configs/models.json` 5 → 7 个（加 Qwen3.8-27B、Fanar-2-27B 原版），重跑 `01_tokenizer_audit.py`：14 行 OK，原 5 个模型的汇总和 10,120 行逐句结果一字不差。新倍数：Qwen3.8-27B 1.3087（和 Qwen3.5 完全一样：词表、合并规则相同，只多 7 个音频特殊标记）、Fanar-2-27B 1.4709（Gemma 3 分词器；埃及方言 1.4329 反而更低）
+  - 图重画成 7 个模型（Fanar-2 归阿语模型组）；改了 `week1_plan.md`、`day2-3_summary.md`、`day5_summary.md`（第 10 节加"5080 本机未测"表）、`day6_summary.md`、README、Day 7 计划和总结（新增 2.6 节）。没改：考试/复习原话、status 流水、`learning/`、已执行完的 Day 5/Day 6 计划
+  - 两个 27B 模型 FP8 后约 27–31 GB，**5080 本机测不了**，只能云上测
+  - 回退前的单独重数结果 `results/tokenizer_week2/` 核对后已删
+  - 预算按 6 个模型重算：约 6–7 小时、26–31 美元（估算），建议充 40 美元【待本人定】
+  - 下一步：Day 7 第 4 步补代码（`run_bench.py` 的 `--image`/`--launch-args`、`02_serve_vllm.sh`）。还没 commit
+- 2026-12-17：本人定**充值 40 美元**（6 个模型预算约 26–31 美元，留一次重跑余量），开机前本人在 RunPod 页面操作。已写进 Day 7 计划 2.1 决定 4、总结 2.3 和第 7 节
+- 2026-12-17：Day 7 **第 4 步（补代码）完成**，只改了两个脚本：
+  - `scripts/run_bench.py`：加 `--image`、`--launch-args`；`environment()` 先试 `docker inspect`，读不到就用这两个参数的值，照样算 `prefix_caching_disabled_flag`；新增 `env_recorded_from` 标来源；三个都没给就打 WARNING
+  - `scripts/02_serve_vllm.sh`：补 `--max-model-len 4096`、`--max-num-seqs 128`、`--no-enable-prefix-caching`；`--trust-remote-code` 改成只在 `TRUST_REMOTE_CODE=1` 时加（只有 Jais 要）；加 `QUANTIZATION=fp8` 给现场转 FP8 的三个模型；启动时打印本次实际参数，照抄给 `--launch-args`
+  - 验证：Docker Desktop 当时没开、GPU 被桌面占 3.7 GB，改用自写的假 vLLM 服务（临时目录，没进仓库）跑完整流程。三种组合都对：手填两参数 → 字段有值且 `prefix_caching_disabled_flag` 为 `true`；给了 `--container` 但 Docker 没开 → 自动回退到手填值；都不给 → 记 `null` 并 WARNING。`bash -n` 过，假 `vllm` 命令验证参数拼接正确。`results/dryrun_5080/` 未被写入
+  - 坑：`--launch-args "--no-enable-prefix-caching"`（单个以 `-` 开头的词）会被 argparse 当成选项，报 `expected one argument`；要写成 `--launch-args="..."`。已写进帮助文本
+  - 真卡 + 真 Docker 那条路（`env_recorded_from` = `docker inspect`）这次没验，Pod 里本来也不走
+  - 下一步：第 5 步写 `docs/week2_cloud_runbook.md`。仍未 commit
+- 2026-12-17：Day 7 **第 5 步（写上云操作单）完成**，新文件 `docs/week2_cloud_runbook.md`（16 步：A 开机前 1–5、B 开 H100 跑测试 6–14、C 收尾 15–16，每步有命令/过关/出错）
+  - 和计划第 7 节表的差别：原第 3 步"建网络卷"作废、原第 5 步"便宜 Pod 下载"移到 B 段，空出位置给"本机装 runpodctl"和"确认 Pod 环境"，总数仍 16
+  - 写的时候实测过（不是照抄文档）：校验指纹那段代码从文档里抠出来跑通（Jais 8 个文件全对上，11 GB 算 6.8 秒）；HF 接口大文件给 `lfs.oid`=sha256、小文件只有 git 指纹要另算（Day 6 第 10 条坑的真正原因）；排除 `consolidated.safetensors` 生效（10.42 GB，和 3 个分片内容重复）；缺关键文件会报警；第 13 步 `COMMON="..."` 多行命令展开成 10 个正确参数，整条压测命令对着假服务跑通，B 组阿语输出 268 token = 256 × 1.0482；`git bundle --all` 约 14 MB 含 week1 分支
+  - 写的过程中改掉两个问题：① 校验代码原来 `read_bytes()` 整个读进内存，Fanar 分片好几 GB 可能吃光 Pod 内存，改成分块读；② `parallel.tsv` 在 `.gitignore` 里，`git bundle` 不带它，原来写的"不用单独传"是错的，第 10 步改成传代码+传数据两趟
+  - 顺带给 `.gitignore` 加 `/results/week2_h100/*`、`!/results/week2_h100/.gitkeep`、`/logs/`（按仓库原有惯例），并建了 `results/week2_h100/.gitkeep`
+  - 容器盘定 60 GB（vLLM 镜像解压约 36.3 GB，11-26 实测）；卷盘 200 GB；自动停机 8 小时
+  - 下一步：第 6 步收尾（week1_plan 和 README 打勾、commit、`week1` 合并回 main）。仍未 commit
+- 2026-12-18：Day 7 **第 6 步（收尾）完成，Day 7 全部做完**
+  - 补齐 `docs/day7_summary.md` 剩下的空段：第 1 节一句话、第 3 节最重要的发现（4 条）、第 4 节踩过的坑（6 条，含 drift 那次）、第 5 节不能说明什么、第 6 节不能说的话（6 行对照）、第 8 节自测 8 题（题目已出，**还没做**）
+  - 打勾：`docs/week1_plan.md` 第 6 节操作单那项、第 7 节验收表两行加了现状；README 路线图 "Token-ratio chart … and a cloud runbook" 打勾。第 7 节"自动停机用 2 分钟验证过"仍留空，按计划放到第 2 周开机第一步
+  - 第 8 节 3 项跨步骤检查都过：① `hardware_prices.json` JSON 格式 OK（4 行报价），顺带核对 `models_week2.json` 权重合计 139.7 GB；② 无 Docker 记环境信息第 4 步已验；③ 预算按 4.39 × 6～7 小时 = 26.34–30.73 重算，操作单开头标【估算】
+  - 改了操作单一处不准确：开头写的"已充 40 美元"改成"本人定充 40 美元，开机前充（第 2 步）"——充值还没做
