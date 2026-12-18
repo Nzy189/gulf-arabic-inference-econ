@@ -71,6 +71,11 @@ parser.add_argument("--slo-tpot-ms", type=float, default=50)    # 服务标准�
 parser.add_argument("--input", type=Path, default=ROOT / "data/processed/parallel.tsv")  # 输入语料
 parser.add_argument("--base-url", default="http://127.0.0.1:8000")  # vLLM 服务地址
 parser.add_argument("--container", help="Docker container name running vLLM, for image digest and launch args")  # 可选：vLLM 的 Docker 容器名，用来记录镜像版本和启动参数
+parser.add_argument("--image", help="Image reference (pin the digest) of the vLLM container, when Docker is unavailable")  # 没有 Docker 时（如 RunPod 的 Pod 里），手填镜像名，带 sha256 指纹
+parser.add_argument("--launch-args",
+                    help='vLLM launch arguments actually used, when Docker is unavailable; '
+                         'write it as --launch-args="--flag --flag" (a value starting with a dash '
+                         'is taken as an option unless it is glued on with = or contains a space)')  # 没有 Docker 时，手填服务实际用的启动参数（02_serve_vllm.sh 启动时会打印出来）
 parser.add_argument("--timeout", type=float, default=600)  # 单个请求最多等多少秒
 parser.add_argument("--out", type=Path, default=ROOT / "results/dryrun_5080")  # 结果输出目录
 args = parser.parse_args()
@@ -78,6 +83,9 @@ if min(args.input_tokens, args.output_tokens, args.requests, *args.concurrency) 
     parser.error("Token counts, requests and concurrency must be positive")
 if args.ar_ratio <= 0:                                   # 倍数必须为正
     parser.error("--ar-ratio must be positive")
+if not args.container and not (args.image and args.launch_args):  # 三个都没给 → 报告里会缺镜像和启动参数，结果就不可复现
+    print("WARNING: no --container and no --image/--launch-args; "
+          "the report will not record the image or the launch args", flush=True)
 BASE = args.base_url.rstrip("/")                         # 去掉地址末尾的 /，避免拼出 //v1
 HEADERS = {"Content-Type": "application/json"}           # 请求头：发的是 JSON
 if api_key := os.environ.get("VLLM_API_KEY"):            # 如果环境变量里设了 API key（密钥不写进代码）
@@ -353,8 +361,17 @@ def environment():
             image, image_id, launch = (json.loads(part) for part in info.split("|", 2))
             env |= {"image": image, "image_id": image_id, "launch_args": launch,
                     "image_repo_digests": run(["docker", "image", "inspect", image_id,
-                                               "--format", "{{json .RepoDigests}}"])}  # 镜像的唯一摘要
-            env["prefix_caching_disabled_flag"] = "--no-enable-prefix-caching" in launch  # 确认前缀缓存是否关掉了
+                                               "--format", "{{json .RepoDigests}}"]),  # 镜像的唯一摘要
+                    "prefix_caching_disabled_flag": "--no-enable-prefix-caching" in launch,  # 确认前缀缓存是否关掉了
+                    "env_recorded_from": "docker inspect"}                               # 这几项是机器读出来的
+    if "image" not in env:                               # Docker 读不到（Pod 里本来就没有 Docker）→ 用命令行给的值
+        env |= {"image": args.image, "image_id": None, "image_repo_digests": None,
+                "launch_args": args.launch_args,
+                # 只有拿到启动参数才判断前缀缓存；什么都没给就记 null，不假装是 false
+                "prefix_caching_disabled_flag":
+                    ("--no-enable-prefix-caching" in args.launch_args) if args.launch_args else None,
+                # 标明来源：flags 是人手填的，可能和服务实际参数不符；none 是连填都没填
+                "env_recorded_from": "--image/--launch-args flags" if (args.image or args.launch_args) else None}
     return env
 
 
