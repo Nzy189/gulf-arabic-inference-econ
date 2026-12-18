@@ -3,5 +3,7 @@
   {"id": "Qwen/Qwen3-8B", "revision": "b968826d9c46dd6066d109eabc6255188de91218", "params": 8190735360, "weight_bytes": 16381516776, "gated": false},
   {"id": "mistralai/Ministral-3-8B-Instruct-2512-BF16", "revision": "fb3313d27dd71163eb24636a1845883489b542f2", "params": 8918026240, "weight_bytes": 17836123192, "gated": false, "exclude": ["consolidated.safetensors"]},
   {"id": "inception42/Jais-3-7B", "revision": "8dcd83ac9a089addab16c2b29f4ed3f57ed6a558", "params": 8999178240, "weight_bytes": 17998394344, "gated": false},
-  {"id": "humain-ai/ALLaM-7B-Instruct-preview", "revision": "a28dd1e67420cde72d3629c8633a974cf7d9c366", "params": 7000559616, "weight_bytes": 14001153080, "gated": false}
+  {"id": "humain-ai/ALLaM-7B-Instruct-preview", "revision": "a28dd1e67420cde72d3629c8633a974cf7d9c366", "params": 7000559616, "weight_bytes": 14001153080, "gated": false},
+  {"id": "Qwen/Qwen3.8-27B", "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0", "params": 27781427952, "weight_bytes": 55563006776, "gated": false, "added": "2026-12-17"},
+  {"id": "QCRI/Fanar-2-27B-Instruct", "revision": "074005040e9c3511b1c43b4298bef09908285534", "params": 27009346304, "weight_bytes": 54018787016, "gated": false, "added": "2026-12-17"}
 ]

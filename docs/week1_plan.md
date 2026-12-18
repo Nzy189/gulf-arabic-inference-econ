@@ -4,7 +4,7 @@
 来源：Obsidian 笔记《第 1 周执行手册：阿拉伯语 Token 税与压测彩排》（2026-11-24），加上 11-24 至 11-25 选模型时的核对结果。
 标注：**【改】** = 和手册不同；**【待确认】** = 还没定或没验证。
 
-> 状态：Day 2–3 的 5 个模型已有本机结果；许可未确认、校准未做，**暂时不能写进简历或公开文章**。其余验收项还没有结果。
+> 状态：Day 2–3 的 7 个模型已有本机结果（其中 Qwen3.8-27B、Fanar-2-27B 是 2026-12-17 加进来补数的）；许可未确认、校准未做，**暂时不能写进简历或公开文章**。其余验收项还没有结果。
 
 ## 0. 一分钟看懂
 
@@ -42,13 +42,17 @@ Day 2–3 的倍数决定 Day 4–5 B 组的输出长度，所以顺序不能换
 | 模型 | 参数量 | 权重大小 | 权限 | 角色 |
 |---|---|---|---|---|
 | `Qwen/Qwen3.5-9B` | 9.65B | 19.3 GB | 公开 | 新版通用 |
-| `Qwen/Qwen3-8B` | 8.19B | 16.4 GB | 公开 | 上一代通用，作对照 |
+| `Qwen/Qwen3-8B` | 8.19B | 16.4 GB | 公开 | 上一代通用，作对照。第 2 周不压测：已被 Qwen3.5-9B 取代（2026-12-17） |
 | `mistralai/Ministral-3-8B-Instruct-2512-BF16` | 8.92B | 17.8 GB | 公开 | 新版通用 |
 | `inception42/Jais-3-7B` | 9.00B | 18.0 GB | 公开 | 阿语模型 |
 | `humain-ai/ALLaM-7B-Instruct-preview` | 7.00B | 14.0 GB | 公开 | 阿语模型，上下文只有 4096 |
+| `Qwen/Qwen3.8-27B` | 27.8B | 55.6 GB | 公开 | **2026-12-17 加入**。Qwen 最新的常规结构模型（2026-08）。分词器和 Qwen3.5 的词表、合并规则完全一样，只多了 7 个音频用的特殊标记 |
+| `QCRI/Fanar-2-27B-Instruct` | 27.0B | 54.0 GB | 公开 | **2026-12-17 加入**。卡塔尔的阿语模型（2026-03），基于 Gemma 3，分词器原样沿用 Gemma 3 |
 | ~~`meta-llama/Llama-3.1-8B-Instruct`~~ | 8.03B | 16.1 GB | 人工审批 | **已排除**（2026-12-09）：官方支持的语言里没有阿语，项目不会选它部署 |
 
 固定的 revision 在 `configs/models.json`。
+
+**第 2 周云上压测的 6 个模型**（2026-12-17 定，清单和 FP8 版本号在 `configs/models_week2.json`）：Jais-3-7B、ALLaM-7B、Ministral-3-8B、Qwen3.5-9B、Qwen3.8-27B、Fanar-2-27B。都按 8 位权重（FP8）跑：有官方 FP8 版的用官方版，没有的（ALLaM、Qwen3.5、Fanar-2）由 vLLM 启动时现场转换。两个 27B 模型转成 FP8 后约 27–31 GB，放不进 5080 的 16 GB 显存，**只能在云上测**。
 
 - **名字不等于大小：** Jais-3-7B 实际 9.0B，算成本按实际参数量。
 - **校准用分词器【待确认】：** 手册的参照值（Qwen2.5-7B 1.70、Mistral-7B 3.86–3.94）对应的是被换掉的旧模型。建议额外保留 `Qwen/Qwen2.5-7B-Instruct` 和 `mistralai/Mistral-7B-Instruct-v0.3` 的**分词器**（不下权重），专门用来检查脚本对不对，不算进正式的 5 个。
@@ -107,7 +111,7 @@ nohup bash -c "sleep 4h; runpodctl pod stop $RUNPOD_POD_ID" >/tmp/autostop.log 2
   results\tokenizer\msa\audit.csv    标准阿语，每句一行
   results\tokenizer\egy\audit.csv    埃及方言，每句一行
         ↓  analysis\plot_token_tax.py      ← 只读 summary.csv
-  analysis\arabic_token_tax.png      倍数对比图（5 个模型 × 两种阿语，带 95% 区间）
+  analysis\arabic_token_tax.png      倍数对比图（7 个模型 × 两种阿语，带 95% 区间）
 
 给压测备料（Day 4 用）
   FLORES 两个文件 → 合并命令 → data\raw\flores_msa.tsv
@@ -160,7 +164,7 @@ nohup bash -c "sleep 4h; runpodctl pod stop $RUNPOD_POD_ID" >/tmp/autostop.log 2
 .venv\Scripts\python.exe scripts\01_tokenizer_audit.py
 ```
 
-会看到 10 行 `OK`（5 个模型 × 2 种阿语）、最后 `Wrote …summary.csv`。没有 `FAIL` 就是成功。
+会看到 14 行 `OK`（7 个模型 × 2 种阿语）、最后 `Wrote …summary.csv`。没有 `FAIL` 就是成功。
 
 **对答案**（倍数后面是 95% 区间）：
 
@@ -171,6 +175,10 @@ nohup bash -c "sleep 4h; runpodctl pod stop $RUNPOD_POD_ID" >/tmp/autostop.log 2
 | Ministral-3-8B | 27827 | 34554 | 1.242 [1.229, 1.255] | 35587 | 1.279 [1.267, 1.294] |
 | Qwen3.5-9B | 27530 | 36028 | 1.309 [1.296, 1.322] | 36887 | 1.340 [1.328, 1.355] |
 | Qwen3-8B | 27621 | 44978 | 1.628 [1.611, 1.648] | 45032 | 1.630 [1.614, 1.650] |
+| Qwen3.8-27B（12-17 加） | 27530 | 36028 | 1.309 [1.296, 1.322] | 36887 | 1.340 [1.328, 1.355] |
+| Fanar-2-27B（12-17 加） | 27114 | 39881 | 1.471 [1.454, 1.487] | 38852 | 1.433 [1.418, 1.450] |
+
+2026-12-17 加了两个模型后重跑：原来 5 个模型的汇总行和 10,120 行逐句结果和之前一个字不差，只多出新模型的行。Qwen3.8-27B 和 Qwen3.5-9B 数字完全一样是对的：两者词表和合并规则相同，FLORES 每句切出的编号都一样。
 
 **第 3 步：画图**
 
@@ -206,7 +214,7 @@ Get-Content data\processed\parallel.meta.json
 
 **2026-11-25 已用新脚本正式跑完**，结果在 `results/tokenizer/`（git 忽略，只在本机）。许可待确认，**先不要公开或写进简历**。
 
-- **倍数低不等于阿语 token 最少。** ALLaM 倍数最低，部分因为它切英文最碎（29443，5 个里最多）；标准阿语 token 最少的其实是 Jais（27855）。两个数要一起报。
+- **倍数低不等于阿语 token 最少。** ALLaM 倍数最低，部分因为它切英文最碎（29443，7 个里最多）；标准阿语 token 最少的其实是 Jais（27855）。两个数要一起报。
 - **95% 区间只管“换一批类似的句子”**，不管换领域。FLORES 是百科和新闻，不代表业务文本。
 - 验证过：逐句结果和旧脚本的 10120 行完全一致；区间用另写的 numpy 算法（2 万次抽样）复核，差不超过 0.003；ALLaM 的标准阿语用原生 SentencePiece 另数，总数只差 2 个 token。
 - `summary.csv` 最后两列：`tokens_per_1k_en_words` 可做阿英对比；`tokens_per_1m_own_words` 只能在阿语内部比。
@@ -384,20 +392,20 @@ Day 6 定范围、画图、整理踩坑表，细节见 `docs/day6_plan.md`；Day
 2. **复盘。** 翻一遍 Day 4–5 的报错和解决办法，写进操作单，免得在云上按小时付费时再踩。
 3. **写操作单。** 第 2 周开机后照着一步步做的清单。
 
-- [x] 图：5 个模型 × 标准阿语、埃及方言的 token 倍数（英文 = 1.0），带 95% 区间（2026-12-09，`analysis/arabic_token_tax.png`）
+- [x] 图：7 个模型 × 标准阿语、埃及方言的 token 倍数（英文 = 1.0），带 95% 区间（2026-12-09，`analysis/arabic_token_tax.png`；2026-12-17 重画成 7 个模型）
 - [ ] ~~海湾方言单独一张~~ 移出第 1 周（2026-12-09）：要等 MADAR 语料
-- [ ] `docs/week2_cloud_runbook.md`：供应商、规格、实时报价、权重预下载、自动停机、删除检查项
+- [x] `docs/week2_cloud_runbook.md`：供应商、规格、实时报价、权重预下载、自动停机、删除检查项（2026-12-17，16 步，分开机前／跑测试／收尾三段，每步有命令和过关标准）
 
 ## 7. 验收：全部打勾才进第 2 周
 
 | 产出 | 标准 |
 |---|---|
-| `results/tokenizer/summary.csv` | 5 个模型 × 3 种语料，带区间，一键复现。现状：已完成 |
-| `analysis/arabic_token_tax.png` | 看得清通用模型和阿语模型（Jais、ALLaM）的差距 |
-| `scripts/02_serve_vllm.sh`、`scripts/03_run_bench.sh` | 5080 上跑通 A、B 两组，吐出带元数据的 JSON |
-| `docs/week2_cloud_runbook.md` | 有报价、停机和删除步骤 |
+| `results/tokenizer/summary.csv` | 7 个模型 × 3 种语料，带区间，一键复现。现状：已完成（12-17 从 5 个扩到 7 个） |
+| `analysis/arabic_token_tax.png` | 看得清通用模型和阿语模型（Jais、ALLaM、Fanar-2）的差距 |
+| `scripts/02_serve_vllm.sh`、`scripts/03_run_bench.sh` | 5080 上跑通 A、B 两组，吐出带元数据的 JSON。现状：已完成；12-17 补了云上要用的启动参数和"没有 Docker 时手填镜像／启动参数"的路径 |
+| `docs/week2_cloud_runbook.md` | 有报价、停机和删除步骤。现状：已完成（12-17，16 步） |
 
-- [x] 5 个模型的 token 倍数表完成（2026-11-25；Llama 已排除）
+- [x] 5 个模型的 token 倍数表完成（2026-11-25；Llama 已排除）；2026-12-17 补到 7 个
 - [x] 对比图完成（2026-12-09）
 - [x] 阿英对照压测无报错，输入输出吞吐分开，有 P99（2026-12-04，16 种组合，见 `docs/day5_summary.md`）
 - [x] 前缀缓存状态已写进元数据（启动参数里有没有关闭开关 + 运行期间缓存命中数，冒烟测试命中 0）

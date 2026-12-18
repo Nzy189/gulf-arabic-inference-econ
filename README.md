@@ -15,7 +15,7 @@
 
 Many tokenizers split Arabic into more tokens than English. Because LLMs are billed per token and served per GPU, every extra token is a cost. This project measures that **"Arabic token tax"** at two levels and connects them:
 
-1. **Tokenizer level:** how many more tokens the same text needs in Arabic, across five 7–9B models.
+1. **Tokenizer level:** how many more tokens the same text needs in Arabic, across seven models (7B to 27B).
 2. **Serving level:** what those tokens mean for latency, throughput and GPU capacity under real concurrent load.
 
 > **Status: preliminary.** All serving numbers below come from a single rehearsal on one consumer GPU (RTX 5080, Windows + Docker). They validate the method and the tooling, not production capacity. Week 2 repeats the matrix on rented data-center GPUs.
@@ -26,7 +26,7 @@ Many tokenizers split Arabic into more tokens than English. Because LLMs are bil
 
 | # | Finding | Evidence |
 |---|---|---|
-| 1 | **The Arabic token tax depends on the model, not the language.** Same Modern Standard Arabic text, Arabic-to-English token ratio from **0.96** to **1.63**. Qwen3-8B uses **61% more tokens** than Jais for the same Arabic content. | 1,012 FLORES-200 sentence pairs, 95% bootstrap intervals, 3 independent cross-checks |
+| 1 | **The Arabic token tax depends on the model, not the language.** Same Modern Standard Arabic text, Arabic-to-English token ratio from **0.96** to **1.63**. Qwen3-8B uses **61% more tokens** than Jais for the same Arabic content. An Arabic-focused model does not guarantee an Arabic-efficient tokenizer: Fanar-2, which reuses Gemma 3's tokenizer, sits at **1.47**. | 1,012 FLORES-200 sentence pairs, 95% bootstrap intervals, 3 independent cross-checks |
 | 2 | **For Jais, an Arabic token is exactly as fast as an English one** (11.4 ms/token at concurrency 1, identical at every load level). The tax is only in the token count: the same content takes **+4.5% time**, against a measured repeat-noise floor of **0.2%**. | 16-cell A/B matrix, 1,056 requests, server and client token counts reconciled |
 | 3 | **Concurrency throughput is capped by KV cache memory, not compute.** With a 1.4 GiB KV cache the GPU saturates at concurrency 16 (~880 tok/s). Raising the KV cache to 3.1 GiB lifts concurrency-32 throughput by **51%** and cuts median time-to-first-token from **4.1 s to 0.4 s**. | Controlled KV experiment: 1.4 / 2.5 / 3.1 / 3.8 GiB |
 | 4 | **"Use all the VRAM" is a trap on Windows.** At 3.8 GiB the KV cache silently spilled into shared system memory: no error, but concurrency-16 throughput fell from 1,068 to 789 tok/s (**−26%**) and per-token latency rose by a third. The optimum is the largest size that does *not* spill. | Dedicated vs shared GPU memory counters during the run |
@@ -37,7 +37,7 @@ Many tokenizers split Arabic into more tokens than English. Because LLMs are bil
 
 ```mermaid
 flowchart LR
-    A[FLORES-200<br/>1,012 aligned<br/>EN / MSA / Egyptian pairs] --> B[Tokenizer audit<br/>5 models<br/>bootstrap 95% CI]
+    A[FLORES-200<br/>1,012 aligned<br/>EN / MSA / Egyptian pairs] --> B[Tokenizer audit<br/>7 models<br/>bootstrap 95% CI]
     B --> C[Per-model<br/>Arabic/English ratio<br/>Jais = 1.0482]
     A --> D[Same-content prompts<br/>~526 EN tokens<br/>~546 AR tokens]
     C --> E[Serving benchmark<br/>vLLM, streaming<br/>A/B x 4 concurrency x 2 languages]
@@ -81,8 +81,10 @@ flowchart LR
 | Ministral-3-8B | 27,827 | 34,554 | 1.242 [1.229, 1.255] | 1.279 | +24% |
 | Qwen3.5-9B | 27,530 | 36,028 | 1.309 [1.296, 1.322] | 1.340 | +29% |
 | Qwen3-8B | 27,621 | 44,978 | 1.628 [1.611, 1.648] | 1.630 | +61% |
+| Qwen3.8-27B | 27,530 | 36,028 | 1.309 [1.296, 1.322] | 1.340 | +29% |
+| Fanar-2-27B | 27,114 | 39,881 | 1.471 [1.454, 1.487] | 1.433 | +43% |
 
-Llama-3.1-8B was on the initial shortlist but is excluded: Arabic is not among its officially supported languages.
+Llama-3.1-8B was on the initial shortlist but is excluded: Arabic is not among its officially supported languages. Qwen3.8-27B and Fanar-2-27B were added on 2026-12-17; re-running the audit left every number for the original five models unchanged. Qwen3.8-27B matches Qwen3.5-9B exactly because the two share the same vocabulary and merge rules (Qwen3.8 only adds seven audio special tokens). Fanar-2-27B is an Arabic-focused model built on Gemma 3 and keeps Gemma 3's tokenizer unchanged.
 
 Two different questions, two different winners:
 
@@ -171,9 +173,9 @@ Also learned along the way: a "98% GPU utilization" reading only means the GPU a
 
 ## Roadmap
 
-- [x] Week 1: tokenizer audit (5 models) and serving-benchmark rehearsal on RTX 5080
-- [ ] Token-ratio chart with confidence intervals, and a cloud runbook (quotes, auto-shutdown, teardown checklist)
-- [ ] Week 2: rerun the A/B matrix on data-center GPUs, Jais vs Qwen3-8B (Arabic same-content output: 268 vs 417 tokens)
+- [x] Week 1: tokenizer audit (7 models; two added on 2026-12-17) and serving-benchmark rehearsal on RTX 5080 (Jais only)
+- [x] Token-ratio chart with confidence intervals, and a cloud runbook (quotes, auto-shutdown, teardown checklist) — [`docs/week2_cloud_runbook.md`](docs/week2_cloud_runbook.md), 16 steps
+- [ ] Week 2: rerun the A/B matrix on a data-center GPU (H100 SXM) for six models, all with 8-bit (FP8) weights: Jais-3-7B, ALLaM-7B, Ministral-3-8B, Qwen3.5-9B, Qwen3.8-27B, Fanar-2-27B (Arabic same-content output: 247 to 377 tokens, from each model's own ratio)
 - [ ] Cost per unit of content (USD per million English-equivalent tokens) from `configs/hardware_prices.json`
 - [ ] Arabic quality evaluation, so cost can be traded against quality
 - [ ] Gulf-dialect corpus (MADAR) and calibration against published numbers
@@ -240,4 +242,4 @@ status.md       Running project log
 
 Code and documentation: [MIT](LICENSE) © 2026 Montana.
 
-Models and datasets keep their own licenses: FLORES-200, Jais, ALLaM, Qwen and Ministral are each governed by their publishers' terms.
+Models and datasets keep their own licenses: FLORES-200, Jais, ALLaM, Qwen, Ministral and Fanar are each governed by their publishers' terms.

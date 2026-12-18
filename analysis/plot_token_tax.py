@@ -1,4 +1,4 @@
-"""画阿语 token 倍数对比图：5 个模型 × 标准阿语、埃及方言，带 95% 区间。
+"""画阿语 token 倍数对比图：7 个模型 × 标准阿语、埃及方言，带 95% 区间（模型以 summary.csv 为准）。
 
 用法：.venv\\Scripts\\python.exe analysis\\plot_token_tax.py
 读 results/tokenizer/summary.csv（01_tokenizer_audit.py 的输出），写 analysis/arabic_token_tax.png。
@@ -16,14 +16,16 @@ args = parser.parse_args()
 
 import matplotlib.pyplot as plt  # 放在参数解析之后：只看 --help 时不用加载 matplotlib
 
-# 专门为阿语训练的模型；其余都算通用模型
-ARABIC_MODELS = {"inception42/Jais-3-7B", "humain-ai/ALLaM-7B-Instruct-preview"}
+# 专门为阿语训练的模型；其余都算通用模型。
+# Fanar-2 是阿语模型，但分词器原样用的 Gemma 3，所以它的倍数反映的是 Gemma 3 分词器
+ARABIC_MODELS = {"inception42/Jais-3-7B", "humain-ai/ALLaM-7B-Instruct-preview", "QCRI/Fanar-2-27B-Instruct"}
 # 两种阿语各一个颜色（已用 dataviz 校验脚本检查过色盲区分度）
 LANGS = {"arb_Arab": ("Modern Standard Arabic", "#257de0"),
          "arz_Arab": ("Egyptian Arabic (dialect check)", "#f47230")}
 # 图上用的短名字（和 README 倍数表一致）；没列的模型用仓库名
 SHORT = {"humain-ai/ALLaM-7B-Instruct-preview": "ALLaM-7B",
-         "mistralai/Ministral-3-8B-Instruct-2512-BF16": "Ministral-3-8B"}
+         "mistralai/Ministral-3-8B-Instruct-2512-BF16": "Ministral-3-8B",
+         "QCRI/Fanar-2-27B-Instruct": "Fanar-2-27B"}
 TEXT, TEXT_2, GRID = "#191919", "#666666", "#e6e6e6"
 
 # ---------- 读数据：{模型: {语言: (倍数, 下限, 上限)}} ----------
