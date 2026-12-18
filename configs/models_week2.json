@@ -1,0 +1,8 @@
+[
+  {"id": "IFM/Jais-3-7B-FP8", "revision": "93f9b223e097ffa344e9dfb83b794dd212c3a55b", "params": 8999178240, "weight_bytes": 11053505536, "gated": false, "fp8": "official", "trust_remote_code": true},
+  {"id": "humain-ai/ALLaM-7B-Instruct-preview", "revision": "a28dd1e67420cde72d3629c8633a974cf7d9c366", "params": 7000559616, "weight_bytes": 14001153080, "gated": false, "fp8": "online"},
+  {"id": "mistralai/Ministral-3-8B-Instruct-2512", "revision": "d2ff65a33fc5f72d77a65a2bc366feefd44ca320", "params": 8918026240, "weight_bytes": 10420654824, "gated": false, "fp8": "official", "exclude": ["consolidated.safetensors"]},
+  {"id": "Qwen/Qwen3.5-9B", "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a", "params": 9653104368, "weight_bytes": 19306310880, "gated": false, "fp8": "online"},
+  {"id": "Qwen/Qwen3.8-27B-FP8", "revision": "c3a462cc3d38cf351f3b26cbd763469eeb74ef81", "params": 27781427952, "weight_bytes": 30866866928, "gated": false, "fp8": "official"},
+  {"id": "QCRI/Fanar-2-27B-Instruct", "revision": "074005040e9c3511b1c43b4298bef09908285534", "params": 27009346304, "weight_bytes": 54018787016, "gated": false, "fp8": "online"}
+]

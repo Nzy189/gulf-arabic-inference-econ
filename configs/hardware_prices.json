@@ -1,4 +1,41 @@
 {
   "currency": "USD",
-  "instances": []
+  "instances": [
+    {
+      "provider": "runpod",
+      "gpu": "H100 SXM",
+      "vram_gb": 80,
+      "usd_per_hour": 4.39,
+      "billing": "billed per second with no commitment",
+      "quoted_at": "2026-12-17",
+      "source": "https://www.runpod.io/pricing (Pods, Secure Cloud, page 'Updated December 11, 2026')"
+    },
+    {
+      "provider": "runpod",
+      "gpu": "H200",
+      "vram_gb": 141,
+      "usd_per_hour": 5.29,
+      "billing": "billed per second with no commitment",
+      "quoted_at": "2026-12-17",
+      "source": "https://www.runpod.io/pricing (Pods, Secure Cloud, page 'Updated December 11, 2026')"
+    },
+    {
+      "provider": "runpod",
+      "gpu": "RTX Pro 6000",
+      "vram_gb": 96,
+      "usd_per_hour": 2.69,
+      "billing": "billed per second with no commitment",
+      "quoted_at": "2026-12-17",
+      "source": "https://www.runpod.io/pricing (Pods, Secure Cloud, page 'Updated December 11, 2026')"
+    },
+    {
+      "provider": "runpod",
+      "gpu": "H100 PCIe",
+      "vram_gb": 80,
+      "usd_per_hour": 2.89,
+      "billing": "billed per second with no commitment",
+      "quoted_at": "2026-12-17",
+      "source": "https://www.runpod.io/pricing (Pods, Secure Cloud, page 'Updated December 11, 2026')"
+    }
+  ]
 }
