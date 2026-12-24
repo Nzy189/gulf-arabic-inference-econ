@@ -1,5 +1,7 @@
 # Gulf Arabic Inference Economics
 
+**English** | [简体中文](README.zh-CN.md)
+
 **What does it really cost to serve Arabic with an LLM, compared with English, for the same content?**
 
 [![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)](https://www.python.org/)
