@@ -15,7 +15,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/Status-Week%201%20rehearsal-lightgrey)](#路线图)
 
-很多分词器会把阿语切成比英文更多的 token（模型读写文字的最小单位）。大模型按 token 计费、按 GPU 部署，所以每多一个 token 都是成本。这个项目从两个层面测量这笔**“阿语税”**，并把两者连起来：
+很多分词器会把阿语切成比英文更多的 token（模型读写文字的最小单位）。大模型按 token 计费、按 GPU 部署，所以每多一个 token 都是成本。这个项目从两个层面测量这笔“**阿语税**”，并把两者连起来：
 
 1. **分词器层面：** 同样的文字，阿语要多用多少 token，共测 7 个模型（7B 到 27B）。
 2. **推理服务层面：** 在真实的并发负载下，这些 token 对延迟、吞吐和 GPU 容量有什么影响。
