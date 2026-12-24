@@ -18,3 +18,10 @@ __pycache__/
 .ua/
 .claude/settings.local.json
 /results/experiments/
+
+# 私人学习记录和工作日记：只留本机，不进公开仓库
+/learning/
+/status.md
+/docs/day*.md
+/docs/week1_plan.md
+/private/

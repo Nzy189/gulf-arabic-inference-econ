@@ -108,7 +108,7 @@ For cost, the absolute count is the number that pays the bill.
 
 - **Concurrency 1 to 8:** throughput grows **7x** while each token gets only 10% slower. Continuous batching shares one pass over the weights across all requests in the batch.
 - **Concurrency 16 to 32:** throughput is **flat**. The extra requests only queue, and median TTFT grows 15x.
-- **Arabic rows:** identical to English within noise in all 16 cells (full table in [`docs/day5_summary.md`](docs/day5_summary.md)).
+- **Arabic rows:** identical to English within noise in all 16 cells.
 
 ### 3. The Arabic tax in time (Group B vs Group A, Arabic, median end-to-end latency)
 
@@ -225,10 +225,8 @@ data/           Parallel-corpus preparation (raw and processed data are git-igno
 scripts/        01 tokenizer audit · 02 vLLM launch (PowerShell / bash) · run_bench.py benchmark
 analysis/       Plotting
 results/        Local outputs (git-ignored; only folder placeholders are tracked)
-docs/           Day-by-day plans and study summaries (Chinese)
-learning/       Study notes, lesson pages and learning records
+docs/           Cloud benchmark runbook (Chinese)
 tools/chat/     Minimal local chat page for manually probing the served model
-status.md       Running project log
 ```
 
 ## Data hygiene
