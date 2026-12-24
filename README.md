@@ -39,12 +39,12 @@ Many tokenizers split Arabic into more tokens than English. Because LLMs are bil
 
 ```mermaid
 flowchart LR
-    A[FLORES-200<br/>1,012 aligned<br/>EN / MSA / Egyptian pairs] --> B[Tokenizer audit<br/>7 models<br/>bootstrap 95% CI]
-    B --> C[Per-model<br/>Arabic/English ratio<br/>Jais = 1.0482]
-    A --> D[Same-content prompts<br/>~526 EN tokens<br/>~546 AR tokens]
-    C --> E[Serving benchmark<br/>vLLM, streaming<br/>A/B x 4 concurrency x 2 languages]
+    A[FLORES-200<br/>1,012 aligned<br/>EN / MSA /<br/>Egyptian pairs] --> B[Tokenizer audit<br/>7 models<br/>bootstrap 95% CI]
+    B --> C[Per-model<br/>Arabic/English<br/>ratio<br/>Jais = 1.0482]
+    A --> D[Same-content<br/>prompts<br/>~526 EN tokens<br/>~546 AR tokens]
+    C --> E[Serving<br/>benchmark<br/>vLLM, streaming<br/>groups A/B<br/>x 4 concurrency<br/>x 2 languages]
     D --> E
-    E --> F[TTFT, TPOT, throughput<br/>goodput, preemptions<br/>cost per unit of content]
+    E --> F[TTFT, TPOT,<br/>throughput,<br/>goodput,<br/>preemptions,<br/>cost per unit<br/>of content]
 ```
 
 ### Design decisions, and why

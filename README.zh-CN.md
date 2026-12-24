@@ -39,12 +39,12 @@
 
 ```mermaid
 flowchart LR
-    A[FLORES-200<br/>1,012 组对齐的<br/>英文 / 标准阿语 / 埃及方言] --> B[分词器测量<br/>7 个模型<br/>bootstrap 95% 区间]
+    A[FLORES-200<br/>1,012 组对齐的<br/>英文 / 标准阿语<br/>/ 埃及方言] --> B[分词器测量<br/>7 个模型<br/>bootstrap 95% 区间]
     B --> C[每个模型的<br/>阿语/英文倍数<br/>Jais = 1.0482]
     A --> D[同内容提示词<br/>英文约 526 token<br/>阿语约 546 token]
-    C --> E[推理服务压测<br/>vLLM，流式输出<br/>A/B x 4 档并发 x 2 种语言]
+    C --> E[推理服务压测<br/>vLLM，流式输出<br/>A/B 两组<br/>x 4 档并发<br/>x 2 种语言]
     D --> E
-    E --> F[TTFT、TPOT、吞吐<br/>goodput、抢占次数<br/>单位内容的成本]
+    E --> F[TTFT、TPOT、<br/>吞吐、goodput、<br/>抢占次数、<br/>单位内容的成本]
 ```
 
 ### 设计决定和理由
