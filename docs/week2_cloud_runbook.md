@@ -1,4 +1,4 @@
-# 第 2 周上云操作单：在 RunPod H100 上压测 6 个模型（2026-12-17 写）
+# 第 2 周上云操作单：在 RunPod H100 上压测 6 个模型（2026-12-17 写，2026-12-22 改）
 
 ## 0. 30 秒背景
 
@@ -12,17 +12,17 @@
 | B 开 H100 跑测试 | 6–14 | 按秒计费，约 6–7 小时 |
 | C 收尾 | 15–16 | — |
 
-每步都写了**命令 / 过关（看到什么算对）/ 出错（不对怎么办）**。带【待上云核实】的，是 Day 7 只查了文档、没实际验证的，照着退路走。
+每步都写了**命令 / 过关（看到什么算对）/ 出错（不对怎么办）**。带【待上云核实】的，是写操作单时只查了文档、没实际验证的，照着退路走。
 
-**和 Day 7 计划第 7 节那张 16 步表的对应：** 原第 3 步"建网络卷"已作废（12-17 本人定不用网络卷），原第 5 步"开便宜 Pod 下载模型"移到 B 段（本操作单第 11 步）。空出来的位置给了"本机装 runpodctl"和"确认 Pod 环境"，总数仍是 16 步。
+**2026-12-22 改了 6 处**：第 3 步换成官方安装命令；第 5 步的启动命令连固定入口一起换；第 7 步注明 Pod 预装 `runpodctl`；第 9–13 步的 `python` 改成 `python3`；第 10 步先装 `git`，并切到 `main` 分支。同一天用同一个镜像在本机 RTX 5080 上，按第 10、12、13、14 步的命令拿 Jais 小规模走通了一遍，所以第 12、13 步的启动参数改成自动读取，不用手抄。
 
 ## 1. 开始前先记住这几个数
 
 | 项 | 值 | 出处 |
 |---|---|---|
-| 卡 | H100 SXM 80 GB，4.39 美元/小时，按秒计费 | `configs/hardware_prices.json`，2026-12-17 查 |
-| 预算 | 约 6–7 小时 = 26–31 美元【估算，4.39 × 6～7】；本人定充 40 美元，开机前充（第 2 步） | `docs/day7_summary.md` 2.3 |
-| 镜像（打包好的软件环境） | `vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1` | Day 6 决定，锁指纹防同名标签被换 |
+| 卡 | H100 SXM 80 GB，4.39 美元/小时，按秒计费 | `configs/hardware_prices.json`，2026-12-17 查；12-22 重查没变 |
+| 预算 | 约 6–7 小时 = 26–31 美元【估算，4.39 × 6～7】；开机前充 40 美元（第 2 步） | 按每个模型的压测时长加下载时间估算 |
+| 镜像（打包好的软件环境） | `vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1` | 锁指纹防同名标签被换 |
 | 卷盘（关机保留的硬盘，挂在 `/workspace`） | 200 GB（6 个模型权重 139.7 GB + 余量） | `configs/models_week2.json` |
 | 自动停机 | 8 小时 | 按 6–7 小时估算留余量 |
 | 结果目录 | Pod 上 `/workspace/results/week2_h100/`，取回本机 `results/week2_h100/` | — |
@@ -64,7 +64,7 @@
 
 **出错：** 验证器丢了就进不去账号，先把恢复码抄在本地纸上或密码管理器里。**不要**放进这个 git 仓库，也不要贴进和 AI 的对话。同理，第 7 步之后 Pod 里会有 `RUNPOD_API_KEY`，任何时候都不要把它的值打印出来或复制出去。
 
-### 第 2 步　充值 40 美元（本人在页面上操作）
+### 第 2 步　充值 40 美元（在页面上操作）
 
 **为什么：** 余额为 0 时，没挂网络卷的 Pod 会被**直接删除**，数据找不回；而且新开 Pod 时账户里至少要有够跑 1 小时的钱。
 
@@ -78,7 +78,20 @@
 
 **为什么：** 第 15 步要用 `runpodctl receive` 把结果从 Pod 收到本机，两头都得有这个命令行工具。
 
-**做法：** 从 RunPod 官方的 GitHub 发布页下载 Windows 版 `runpodctl.exe`，放进 PATH 里的任一目录（例如 `C:\Users\nzy189\bin`）。
+**做法：** 在自己的 PowerShell 窗口里运行[官方 README](https://github.com/runpod/runpodctl#windows-powershell) 的安装命令。它会下载压缩包，解压到 `%LOCALAPPDATA%\runpodctl`，再把这个文件夹加进系统查找命令的路径：
+
+```powershell
+$dest = "$env:LOCALAPPDATA\runpodctl"
+Invoke-WebRequest -UseBasicParsing -Uri https://github.com/runpod/runpodctl/releases/latest/download/runpodctl-windows-amd64.zip -OutFile "$env:TEMP\runpodctl.zip"
+Expand-Archive -Force -Path "$env:TEMP\runpodctl.zip" -DestinationPath $dest
+$userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+$pathEntries = @($userPath -split ';' | Where-Object { $_ })
+if ($pathEntries -notcontains $dest) {
+  [Environment]::SetEnvironmentVariable('Path', (($pathEntries + $dest) -join ';'), 'User')
+}
+```
+
+新开一个 PowerShell 窗口再检查：
 
 ```powershell
 runpodctl version
@@ -102,9 +115,9 @@ git bundle create ..\gulf-arabic.bundle --all
 Get-Item data\processed\parallel.tsv | Select-Object Name, Length
 ```
 
-**过关：** 生成 `..\gulf-arabic.bundle`（2026-12-17 在本机试过，约 14 MB，里面有 `refs/heads/week1`），`parallel.tsv` 存在且不为空。
+**过关：** 生成 `..\gulf-arabic.bundle`（2026-12-17 在本机试过，约 14 MB，里面有所有分支；第 10 步用的是 `main`），`parallel.tsv` 存在且不为空。
 
-**出错：** bundle 里没有最新改动 → 确认 Day 7 第 4 步的代码改动（`--image`/`--launch-args`）已经 commit，`git bundle` 只打包已提交的内容。`parallel.tsv` 不存在 → 在本机用 `data/prepare_parallel.py` 重新生成，别指望在 Pod 上补，Pod 里没有 FLORES 原始数据。
+**出错：** bundle 里没有最新改动 → 先确认改动都已提交到 `main`，`git bundle` 只打包已提交的内容；提交后要重新打包。`parallel.tsv` 不存在 → 在本机用 `data/prepare_parallel.py` 重新生成，别指望在 Pod 上补，Pod 里没有 FLORES 原始数据。
 
 ### 第 5 步　建自定义模板
 
@@ -115,12 +128,12 @@ Get-Item data\processed\parallel.tsv | Select-Object Name, Length
 | 栏位 | 填什么 | 说明 |
 |---|---|---|
 | Container Image | `vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1` | 【待上云核实】RunPod 文档只举过"名字:标签"的例子，没说收不收 `@sha256:` 指纹。**不收就只填 `vllm/vllm-openai:v0.34.0`**，开机后用第 9 步核对版本 |
-| Container Start Command | `sleep infinity` | 让容器开着但**先不起服务**。vLLM 镜像默认开机就起服务，起失败会被反复自动重启，排错很痛苦；而且我们要自己控制启动参数 |
+| Container Start Command | `{"cmd": ["infinity"], "entrypoint": ["sleep"]}` | 让容器开着但**先不起服务**。**不能只填 `sleep infinity`**：这一栏默认只换启动参数，换不掉镜像的固定入口 `vllm serve`（12-22 在本机镜像里证实），照文档推断会变成 `vllm serve sleep infinity`，开机就报错。这种 JSON 写法见 [RunPod 文档](https://docs.runpod.io/pods/templates/manage-templates)，实际效果【待上云核实】。vLLM 镜像默认开机就起服务，起失败会被反复自动重启，排错很痛苦；而且我们要自己控制启动参数 |
 | Container Disk | 60 GB | vLLM 镜像解压后约 36.3 GB（本机 2026-11-26 实测），再加临时文件，留够余量。**停机就清空**，按小时另计磁盘钱，7 小时可忽略 |
 | Volume Disk | 200 GB，挂载点 `/workspace` | 模型权重、代码、结果都放这里，停机保留 |
-| 环境变量 | `HF_HOME=/workspace/hf` | 不设的话模型会下到容器盘（默认 `/root/.cache/huggingface`），60 GB 装不下 140 GB 权重，而且一停机全没 |
+| 环境变量 | 不填 | 12-22 建模板时页面上加不进去，改到第 11 步开头用 `export HF_HOME=/workspace/hf` 设置。它只管下载工具的缓存放哪；模型本身由第 11 步的 `local_dir` 指定放到 `/workspace/models` |
 
-**过关：** 模板列表里能看到它，镜像、启动命令、两个磁盘大小、环境变量都对。
+**过关：** 模板列表里能看到它，镜像、启动命令、两个磁盘大小都对。（12-22 已建好，页面接受带 `@sha256:` 的镜像名；能不能按它拉到镜像，开机时才知道）
 
 **出错：** 容器盘填小了开机后不能改 → 删掉模板重建（不花钱）。
 
@@ -128,13 +141,13 @@ Get-Item data\processed\parallel.tsv | Select-Object Name, Length
 
 ### 第 6 步　查库存，开 Pod
 
-**为什么：** 库存每小时都在变，Day 7 没法提前查（查库存的接口要密钥，控制台要登录）。
+**为什么：** 库存每小时都在变，没法提前查（查库存的接口要密钥，控制台要登录）。
 
 **做法：** Deploy 页面选 **H100 SXM 80 GB**，选刚才的模板，选 **Secure Cloud**（RunPod 自营机房，比社区机器稳），下单。
 
-**过关：** Pod 状态从 Initializing 变成 Running，网页终端能打开。
+**过关：** Pod 状态从 Initializing 变成 Running，网页终端能打开，并且不会反复重启。
 
-**出错：** H100 SXM 没货 → 换 **H200**（5.29 美元/小时，贵 0.90），结论里注明换了卡；H200 也没货 → 换机房重试。**不要**换 H100 PCIe：它显存读写更慢，测出来偏悲观。
+**出错：** Pod 反复重启 → 看 Pod 日志，多半是第 5 步的启动命令没生效，改模板后重开。H100 SXM 没货 → 换 **H200**（5.29 美元/小时，贵 0.90），结论里注明换了卡；H200 也没货 → 换机房重试。**不要**换 H100 PCIe：它显存读写更慢，测出来偏悲观。
 
 **花钱提醒：** 拉镜像那段时间大概率也计费（【待上云核实】文档没写死，按计费做预算），所以从这一步开始分秒都是钱。
 
@@ -157,7 +170,7 @@ nohup bash -c 'sleep 120; runpodctl pod stop "$RUNPOD_POD_ID"' > /workspace/auto
 **这一步放在最前面还有个好处：** 停机会清空容器盘。现在 Pod 上还什么都没有，停一次的代价只是重新开机的一两分钟；等下载完 140 GB 权重再来试，万一机制不灵就麻烦了。
 
 **出错：**
-- `which runpodctl` 找不到（我们用的是 vLLM 官方镜像，不是 RunPod 镜像，很可能没有）→ 退路一：从 RunPod 的 GitHub 发布页下载 Linux 版二进制到 `/workspace/bin`；退路二：用控制台自带的定时停机（文档里的 `stopAt`，给 Pod 设一个绝对停机时间，到点约 90 秒内停）。
+- `which runpodctl` 找不到（[文档](https://docs.runpod.io/runpodctl/overview)写明每台 Pod 都预装，并带一把只管这台 Pod 的密钥，正常应该有）→ 退路一：从 RunPod 的 GitHub 发布页下载 Linux 版二进制到 `/workspace/bin`；退路二：用控制台自带的定时停机（文档里的 `stopAt`，给 Pod 设一个绝对停机时间，到点约 90 秒内停）。
 - 命令报权限不足 → Pod 自带的密钥可能没有 `pods:write` 权限【待上云核实】。退路：用控制台的定时停机。
 - **两条退路都不通，就把手机闹钟设成 7 小时后**，并在每个模型跑完后看一眼余额。这种情况必须在结论里写明"靠人工看着"。
 
@@ -178,7 +191,7 @@ jobs
 
 ```bash
 nvidia-smi
-python -c "import vllm; print(vllm.__version__)"
+python3 -c "import vllm; print(vllm.__version__)"
 docker ps 2>&1 | head -2
 df -h /workspace
 ```
@@ -201,13 +214,16 @@ df -h /workspace
 runpodctl send ..\gulf-arabic.bundle
 ```
 
-Pod 终端里收下并展开：
+Pod 终端里先装 `git`（vLLM 镜像里没有，12-22 在本机证实），再收下并展开：
 
 ```bash
+apt-get update && apt-get install -y git
 cd /workspace
 runpodctl receive <口令>
-git clone gulf-arabic.bundle repo && cd repo && git checkout week1
+git clone gulf-arabic.bundle repo && cd repo && git checkout main
 ```
+
+`git` 装在容器盘上，**停机重开后要重装**。压测脚本靠它记录代码版本号，没有它，结果文件里的 `repo_commit` 会是空的。
 
 回本机传数据：
 
@@ -226,16 +242,17 @@ git log --oneline -1
 
 **过关：** 三个文件都在，`parallel.tsv` 大小和本机一致。`git log` 显示的提交号和本机 `git rev-parse --short HEAD` 一致。
 
-**出错：** 口令过期 → 重发，口令是一次性的。`runpodctl receive` 把文件收到了别的目录 → 直接 `mv` 过去，它只是按当前目录落盘。
+**出错：** `git` 装不上（12-22 在本机同一个镜像里装过，9 秒装好；RunPod 上还没试）→ 看是不是连不上软件源，稍等重试。口令过期 → 重发，口令是一次性的。`runpodctl receive` 把文件收到了别的目录 → 直接 `mv` 过去，它只是按当前目录落盘。
 
 ### 第 11 步　下载 6 个模型，逐个对指纹
 
-**为什么：** 这是 Day 6 踩坑表第 10、11 条：大文件下载可能缺斤少两，而模型文件不全时 vLLM 的报错往往不指向真正原因。对完指纹再起服务，省的是钱。
+**为什么：** 大文件下载可能缺斤少两，而模型文件不全时 vLLM 的报错往往不指向真正原因。对完指纹再起服务，省的是钱。
 
 下面这段一口气做完"下载 + 校验"，按 `configs/models_week2.json` 里的 revision 下，下完就跟 Hugging Face 官方记录的指纹对一遍：
 
 ```bash
-cd /workspace/repo && python - <<'PY'
+export HF_HOME=/workspace/hf      # 下载缓存放到大硬盘；只在当前终端有效，重开终端要再设一次
+cd /workspace/repo && python3 - <<'PY'
 import hashlib, json, urllib.request
 from pathlib import Path
 from huggingface_hub import snapshot_download
@@ -287,7 +304,7 @@ du -sh /workspace/models/*
 
 **过关：** 6 个模型每个都是"不符 无"，缺的文件里没有 `.safetensors`、`tokenizer*`、`config.json`（缺 README、LICENSE、示意图不要紧）。总大小约 140 GB。
 
-- 大文件（权重、大的 `tokenizer.json`）对的是 **sha256**；小文件 Hugging Face 只记 git 指纹，所以按 git 的算法单独算（这就是 Day 6 第 10 条说的"`tokenizer.json` 不能一律对 git 指纹"——它有时是大文件、有时是小文件，两种算法不能混）。
+- 大文件（权重、大的 `tokenizer.json`）对的是 **sha256**；小文件 Hugging Face 只记 git 指纹，所以按 git 的算法单独算（`tokenizer.json` 不能一律对 git 指纹：它有时是大文件、有时是小文件，两种算法不能混）。
 - 本机 2026-12-17 用这段代码核对过已下载的 Jais：8 个文件全对上（含 11 GB 的权重），算指纹用了 6.8 秒，所以 140 GB 大约 1–2 分钟，相对下载时间可以忽略。
 
 **出错：** 某个文件对不上 → 删掉那个文件重跑这段（`snapshot_download` 会续下）。下载特别慢（远低于每秒 50 MB）→ 记下实际速度，预算要重算，并考虑先只下前 4 个小模型、边测边下后面的。
@@ -305,10 +322,11 @@ SERVED_NAME="IFM/Jais-3-7B-FP8" TRUST_REMOTE_CODE=1 \
 tail -f /workspace/logs/jais.log      # 看到 "Application startup complete" 按 Ctrl+C 退出看日志
 ```
 
-起来后抄这几样：
+起来后查这几样（`LA` 只在当前终端窗口里有效，**换窗口或换模型后要重新读一次**，换模型时把 `jais.log` 改成那个模型的日志）：
 
 ```bash
-grep -i "launch args" /workspace/logs/jais.log            # 本次实际启动参数；抄冒号后面的部分
+LA="$(grep -m1 'launch args:' /workspace/logs/jais.log | sed 's/^launch args: //')"   # 读出本次实际启动参数，后面的命令直接用
+echo "$LA"                                                 # 看一眼：不能是空的
 grep -iE "kv cache|GPU blocks" /workspace/logs/jais.log   # KV 缓存能存多少 token
 curl -s localhost:8000/version
 nvidia-smi --query-gpu=memory.used --format=csv
@@ -317,24 +335,24 @@ nvidia-smi --query-gpu=memory.used --format=csv
 冒烟测试（**注意 `--launch-args` 要用等号粘上**，不然以 `-` 开头的值会被当成另一个选项）。它写到单独的 `smoke` 目录，免得和正式结果混在一起：
 
 ```bash
-python scripts/run_bench.py IFM/Jais-3-7B-FP8 \
+python3 scripts/run_bench.py IFM/Jais-3-7B-FP8 \
   --tokenizer /workspace/models/Jais-3-7B-FP8 \
   --revision 93f9b223e097ffa344e9dfb83b794dd212c3a55b \
   --ar-ratio 1.0482 --groups A --concurrency 1 --requests 2 --warmup 0 \
   --out /workspace/results/smoke \
   --image "vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1" \
-  --launch-args="<抄上面 launch args 那行>"
+  --launch-args="$LA"
 ```
 
 **过关：**
 - 日志里有 `Application startup complete`，`/version` 返回 `0.34.0`。
-- 启动参数里有 **`--max-num-seqs 128`**（服务端同时处理的请求上限，`02_serve_vllm.sh` 的默认值）。这个数**必须 ≥ 压测的最高并发档**，否则并发 128 那一档会有请求卡在服务端排队，测出来的不是显卡的能力而是这个上限。Day 6 第 2 条坑就是栽在这里（当时在 5080 上设成了 32）。
-- 新生成的 `bench-*.json` 里：`environment.image` 和 `launch_args` 有值，`prefix_caching_disabled_flag` 是 `true`，`env_recorded_from` 是 `--image/--launch-args flags`（Pod 里没有 Docker，走的就是这条路，Day 7 第 4 步本机验证过）。
+- 启动参数里有 **`--max-num-seqs 128`**（服务端同时处理的请求上限，`02_serve_vllm.sh` 的默认值）。这个数**必须 ≥ 压测的最高并发档**，否则并发 128 那一档会有请求卡在服务端排队，测出来的不是显卡的能力而是这个上限。本机彩排时就踩过这个坑（当时在 5080 上设成了 32）。
+- 新生成的 `bench-*.json` 里：`environment.image` 和 `launch_args` 有值，`repo_commit` 有值，`prefix_caching_disabled_flag` 是 `true`，`env_recorded_from` 是 `--image/--launch-args flags`（Pod 里没有 Docker，走的就是这条路，本机验证过）。
 - 把 KV 缓存能存多少 token 记进 `/workspace/results/week2_h100/notes.md`。**云上不再手动指定 KV 缓存大小**，用 vLLM 默认的显存比例 0.92；第 1 周在 5080 上手动给 1.4 GiB 是因为卡太小、桌面占显存。
 
 **出错：**
 - 显存不够：Linux 上 vLLM 会直接报错退出【待上云核实，第 1 周在 Windows 上是另一种表现】。看日志末尾和 `nvidia-smi`。
-- 日志里有 FlashInfer 相关的报错但服务起来了：**可忽略**，Day 6 第 9 条，是无害提示。
+- 日志里有 FlashInfer 相关的报错但服务起来了：**可忽略**，是无害提示。
 - 报错提到 `trust_remote_code`：说明 `TRUST_REMOTE_CODE=1` 没带上，6 个模型里只有 Jais 要。
 - `prefix_caching_disabled_flag` 不是 `true`：说明启动参数里没有 `--no-enable-prefix-caching`，**前缀缓存开着测出来的速度是虚高的**，必须重起服务重测。
 
@@ -347,8 +365,8 @@ COMMON="--tokenizer /workspace/models/Jais-3-7B-FP8 \
  --revision 93f9b223e097ffa344e9dfb83b794dd212c3a55b --ar-ratio 1.0482 \
  --out /workspace/results/week2_h100 \
  --image vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1"
-python scripts/run_bench.py IFM/Jais-3-7B-FP8 $COMMON --concurrency 1 8 16 32 --requests 64  --launch-args="<同上>"
-python scripts/run_bench.py IFM/Jais-3-7B-FP8 $COMMON --concurrency 64 128  --requests 256 --launch-args="<同上>"
+python3 scripts/run_bench.py IFM/Jais-3-7B-FP8 $COMMON --concurrency 1 8 16 32 --requests 64  --launch-args="$LA"
+python3 scripts/run_bench.py IFM/Jais-3-7B-FP8 $COMMON --concurrency 64 128  --requests 256 --launch-args="$LA"
 ```
 
 不写 `--groups` 就是 A、B 两组都跑：A 组两种语言都生成 256 个 token（比速度），B 组阿语生成 `256 × 倍数` 个（比成本，代表说同样多的内容）。Jais 的 B 组阿语输出是 268 个 token。
@@ -368,7 +386,7 @@ python scripts/run_bench.py IFM/Jais-3-7B-FP8 $COMMON --concurrency 64 128  --re
 pkill -f "vllm serve" ; sleep 10 ; nvidia-smi --query-gpu=memory.used --format=csv
 ```
 
-起下一个之前，确认显存已经放干净（已用接近 0）。举例，第 4 个模型 Qwen3.5-9B（要现场转 FP8）：
+起下一个之前，确认显存已经放干净（已用接近 0）。12-22 在本机试过，这条命令 10 秒内就放干净了；进程列表里可能留一行 `[vllm] <defunct>`，那是已经结束的进程，不占显存，可忽略。举例，第 4 个模型 Qwen3.5-9B（要现场转 FP8）：
 
 ```bash
 SERVED_NAME="Qwen/Qwen3.5-9B" QUANTIZATION=fp8 \
@@ -399,7 +417,7 @@ runpodctl send week2_h100.tar.gz
 本机：
 
 ```powershell
-cd "F:\Claude Code Project\gulf-arabic-inference-econ"
+cd <本仓库的文件夹>
 runpodctl receive <口令>
 tar xzf week2_h100.tar.gz        # 解出 results\week2_h100、results\smoke、logs
 ```
@@ -417,13 +435,13 @@ tar xzf week2_h100.tar.gz        # 解出 results\week2_h100、results\smoke、l
 **过关：**
 - Pods 页面为空（或至少没有这台）。
 - Storage 页面没有残留的卷。
-- Billing 页面没有还在计费的项目；记下这次总共花了多少，写进 `status.md`。
+- Billing 页面没有还在计费的项目；记下这次总共花了多少，记进自己的进度记录。
 
 **出错：** 页面上删不掉 → 在 Pod 里跑 `runpodctl pod delete "$RUNPOD_POD_ID"`；还不行就联系客服，并**守着 Billing 页面**直到不再计费。
 
 ## 6. 这份操作单不能保证什么
 
-- **库存、镜像指纹能不能填、`runpodctl` 在不在镜像里、Pod 的密钥有没有停机权限** —— 这 4 件只查了文档或根本查不了，都带着【待上云核实】和退路。开机后第 7、9 步会一次性暴露出来。
+- **库存、镜像指纹能不能填、JSON 启动命令生不生效、Pod 的密钥有没有停机权限** —— 这 4 件只查了文档或根本查不了，都带着【待上云核实】和退路。开机后第 6、7、9 步会暴露出来。
 - **时间和钱是估算**：下载速度、27B 模型的推理速度都没实测过。真实花费可能超出 26–31 美元，所以充了 40。
 - **三个现场转 FP8 的模型**（ALLaM、Qwen3.5、Fanar-2）和官方 FP8 的模型**不能直接比精度和速度**，量化做法不同。
 - 这份单子只覆盖"跑出结果文件"。画图、算每百万 token 成本是回本机之后的事。
