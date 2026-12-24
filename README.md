@@ -47,6 +47,8 @@ flowchart LR
 
 ### Design decisions, and why
 
+The reasoning behind the design, the decisions that changed and the checks are in [`docs/engineering_notes.md`](docs/engineering_notes.md).
+
 | Decision | Why it matters |
 |---|---|
 | **Same-content prompts.** English and Arabic prompts carry the *same* FLORES sentences, so the Arabic prompt is longer exactly by the tokenizer tax. | Compares languages, not different texts. |
@@ -225,7 +227,7 @@ data/           Parallel-corpus preparation (raw and processed data are git-igno
 scripts/        01 tokenizer audit · 02 vLLM launch (PowerShell / bash) · run_bench.py benchmark
 analysis/       Plotting
 results/        Local outputs (git-ignored; only folder placeholders are tracked)
-docs/           Cloud benchmark runbook (Chinese)
+docs/           Engineering notes (English) and cloud benchmark runbook (Chinese)
 tools/chat/     Minimal local chat page for manually probing the served model
 ```
 
